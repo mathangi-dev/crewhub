@@ -70,7 +70,6 @@ export default function EventDetailView({ id }: { id: string }) {
               <dt>Date</dt><dd>{e.d}</dd><dt>Timings</dt><dd>{e.time}</dd><dt>Reporting time</dt><dd>{e.rep}</dd>
               <dt>Venue</dt><dd>{e.v}, {e.city}</dd><dt>Application deadline</dt><dd>{e.dl}</dd>
             </dl>
-            <div className="map"><div><span className="ms" style={{ fontSize: 32 }}>location_on</span><br />Map of {e.v} loads here from OpenStreetMap in the live app.</div></div>
           </div>
           <div className="panel" style={{ marginTop: 16 }}>
             <div className="ph"><h2>Roles and requirements</h2></div>
