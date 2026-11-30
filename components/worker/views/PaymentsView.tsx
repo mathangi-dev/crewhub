@@ -121,13 +121,13 @@ export default function PaymentsView() {
                     </td>
                     <td>
                       {p.st === "Recorded" && (
-                        <div style={{ display: "flex", gap: "6px" }}>
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "nowrap" }}>
                           <button
                             className="btn green sm"
                             data-act="payok"
                             data-i={i}
                             onClick={() => confirmPay(p.id)}
-                            style={{ padding: "4px 10px", fontSize: "12px" }}
+                            style={{ padding: "4px 10px", fontSize: "12px", whiteSpace: "nowrap" }}
                           >
                             Confirm Received
                           </button>
@@ -136,7 +136,7 @@ export default function PaymentsView() {
                             data-act="paybad"
                             data-i={i}
                             onClick={() => disputePay(p.id)}
-                            style={{ padding: "4px 10px", fontSize: "12px" }}
+                            style={{ padding: "4px 10px", fontSize: "12px", whiteSpace: "nowrap" }}
                           >
                             Dispute
                           </button>

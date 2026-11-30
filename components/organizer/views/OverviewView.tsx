@@ -209,34 +209,87 @@ export default function OverviewView() {
                     </div>
 
                     <div className="org-card-actions">
-                      <button
-                        className="btn sm"
-                        onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
-                      >
-                        <span className="ms">group</span> Crew ({ev.totalApplicants})
-                      </button>
-                      {ev.status === "DRAFT" && (
+                      {ev.status === "PUBLISHED" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="org-card-btn primary span-2"
+                            onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
+                            title="Manage confirmed crew & applicants"
+                          >
+                            <span className="org-card-btn-inner">
+                              <span className="ms">group</span>
+                              <span>Manage Crew</span>
+                            </span>
+                            <span className="org-card-btn-badge">
+                              {ev.totalApplicants} {ev.totalApplicants === 1 ? "Applicant" : "Applicants"}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="org-card-btn secondary"
+                            onClick={() => router.push(`/organizer?tab=attendance&eventId=${ev.id}`)}
+                            title="Mark attendance check-in & check-out"
+                          >
+                            <span className="ms">fact_check</span>
+                            <span>Attendance</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="org-card-btn secondary"
+                            onClick={() => router.push(`/organizer?tab=payments&eventId=${ev.id}`)}
+                            title="Worker wage settlements & platform fees"
+                          >
+                            <span className="ms">payments</span>
+                            <span>Payments</span>
+                          </button>
+                        </>
+                      ) : ev.status === "DRAFT" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="org-card-btn secondary"
+                            onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
+                          >
+                            <span className="ms">group</span>
+                            <span>Crew ({ev.totalApplicants})</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="org-card-btn accent"
+                            onClick={() => handlePublishDraft(ev)}
+                          >
+                            <span className="ms">rocket_launch</span>
+                            <span>Publish</span>
+                          </button>
+                        </>
+                      ) : ev.status === "COMPLETED" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="org-card-btn secondary"
+                            onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
+                          >
+                            <span className="ms">group</span>
+                            <span>Crew ({ev.totalApplicants})</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="org-card-btn primary"
+                            onClick={() => router.push(`/organizer?tab=payments&eventId=${ev.id}`)}
+                          >
+                            <span className="ms">payments</span>
+                            <span>Payments</span>
+                          </button>
+                        </>
+                      ) : (
                         <button
-                          className="btn sm ghost"
-                          onClick={() => handlePublishDraft(ev)}
+                          type="button"
+                          className="org-card-btn secondary span-2"
+                          onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
                         >
-                          Publish
-                        </button>
-                      )}
-                      {ev.status === "PUBLISHED" && (
-                        <button
-                          className="btn sm ghost"
-                          onClick={() => router.push(`/organizer?tab=attendance&eventId=${ev.id}`)}
-                        >
-                          Attendance
-                        </button>
-                      )}
-                      {(ev.status === "PUBLISHED" || ev.status === "COMPLETED") && (
-                        <button
-                          className="btn sm ghost"
-                          onClick={() => router.push(`/organizer?tab=payments&eventId=${ev.id}`)}
-                        >
-                          <span className="ms" style={{ fontSize: "14px", verticalAlign: "middle" }}>payments</span> Payments
+                          <span className="ms">group</span>
+                          <span>View Crew ({ev.totalApplicants})</span>
                         </button>
                       )}
                     </div>
