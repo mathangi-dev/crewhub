@@ -95,7 +95,12 @@ export default function OverviewView() {
                     <span className="ms">{openList[0].i}</span>
                   )}
                 </span>
-                <div><small>Featured</small><b>{openList[0].n}</b><span>{openList[0].v}, {openList[0].city} · {money(Math.max(...openList[0].jobs.map((j) => j.w)))}/day</span></div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <small>Featured</small>
+                  <b>{openList[0].n}</b>
+                  <span>{openList[0].v}, {openList[0].city} · {money(Math.max(...openList[0].jobs.map((j) => j.w)))}/day</span>
+                </div>
+                <span className="ms" style={{ color: "var(--muted)" }}>arrow_forward</span>
               </Link>
               {openList.slice(1).map((e) => <JobCard key={e.id} e={e} />)}
             </>
