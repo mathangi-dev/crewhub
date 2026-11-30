@@ -25,7 +25,17 @@ export function Tags({ e }: { e: Ev }) {
 export function JobCard({ e }: { e: Ev }) {
   return (
     <Link className="jc" href={`/worker/events/${e.id}`}>
-      <span className="lg"><span className="ms">{e.i}</span></span>
+      <span className="lg" style={{ overflow: "hidden", position: "relative", background: e.posterUrl ? "#111" : undefined }}>
+        {e.posterUrl ? (
+          <img
+            src={e.posterUrl}
+            alt={e.n}
+            style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "10px", display: "block" }}
+          />
+        ) : (
+          <span className="ms">{e.i}</span>
+        )}
+      </span>
       <div className="jm">
         <b>{e.n}</b>
         <span>{e.v}, {e.city} · {e.d}</span>
@@ -68,7 +78,18 @@ export function AsgCard({
 
   return (
     <article className="asg">
-      <div className="dtile" style={{ background: PAST[idx % 4] }}><b>{day}</b><span>{mon}</span></div>
+      <div className="dtile" style={{ background: PAST[idx % 4], position: "relative", overflow: "hidden" }}>
+        {e.posterUrl && (
+          <img
+            src={e.posterUrl}
+            alt={e.n}
+            style={{ width: "100%", height: "100%", objectFit: "cover", position: "absolute", inset: 0, opacity: 0.3 }}
+          />
+        )}
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <b>{day}</b><span>{mon}</span>
+        </div>
+      </div>
       <div className="ai">
         <b>{e.n}</b>
         <span className="ln"><Ms n="location_on" />{e.v}, {e.city}</span>

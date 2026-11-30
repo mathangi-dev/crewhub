@@ -21,6 +21,7 @@ export interface AdminEvent {
   category: string;
   city: string;
   venue: string;
+  posterUrl?: string | null;
   status: "DRAFT" | "PUBLISHED" | "SUSPENDED" | "CANCELLED" | "COMPLETED";
   startsAt: string;
   endsAt: string;

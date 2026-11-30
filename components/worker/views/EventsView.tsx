@@ -58,7 +58,18 @@ export default function EventsView() {
               const n = spots(e);
               return (
                 <article className="ev" key={e.id}>
-                  <div className="po" style={{ background: e.b }}><span className="ms">{e.i}</span><em>{e.c}</em></div>
+                  <div className="po" style={{ background: e.posterUrl ? "#111" : e.b, position: "relative", overflow: "hidden" }}>
+                    {e.posterUrl ? (
+                      <img
+                        src={e.posterUrl}
+                        alt={e.n}
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      />
+                    ) : (
+                      <span className="ms">{e.i}</span>
+                    )}
+                    <em>{e.c}</em>
+                  </div>
                   <div className="bd">
                     <b>{e.n}</b>
                     <span className="sb">{e.v}, {e.city} · {e.d}</span>

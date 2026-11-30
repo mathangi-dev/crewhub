@@ -620,7 +620,25 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                     <tbody>
                       {data.events.slice(0, 6).map((e) => (
                         <tr key={e.id}>
-                          <td><b>{e.title}</b><div style={{ fontSize: "12px", color: "var(--muted)" }}>{e.category}</div></td>
+                          <td>
+                            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                              {e.posterUrl ? (
+                                <img
+                                  src={e.posterUrl}
+                                  alt={e.title}
+                                  style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
+                                />
+                              ) : (
+                                <div style={{ width: "40px", height: "40px", borderRadius: "8px", background: "#f0f0f8", display: "grid", placeItems: "center", flexShrink: 0, color: "var(--muted)" }}>
+                                  <span className="ms" style={{ fontSize: "20px" }}>event</span>
+                                </div>
+                              )}
+                              <div>
+                                <b>{e.title}</b>
+                                <div style={{ fontSize: "12px", color: "var(--muted)" }}>{e.category}</div>
+                              </div>
+                            </div>
+                          </td>
                           <td>{e.organizerName}</td>
                           <td>{e.venue}, {e.city}</td>
                           <td>
@@ -1041,13 +1059,28 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                       {filteredEvents.map((e) => (
                         <tr key={e.id}>
                           <td>
-                            <b>{e.title}</b>
-                            <div style={{ fontSize: "12px", color: "var(--muted)" }}>{e.category}</div>
-                            {e.suspendedReason && (
-                              <div style={{ fontSize: "11px", color: "var(--red)", marginTop: "2px" }}>
-                                Suspended: {e.suspendedReason}
+                            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                              {e.posterUrl ? (
+                                <img
+                                  src={e.posterUrl}
+                                  alt={e.title}
+                                  style={{ width: "44px", height: "44px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
+                                />
+                              ) : (
+                                <div style={{ width: "44px", height: "44px", borderRadius: "8px", background: "#f0f0f8", display: "grid", placeItems: "center", flexShrink: 0, color: "var(--muted)" }}>
+                                  <span className="ms" style={{ fontSize: "20px" }}>event</span>
+                                </div>
+                              )}
+                              <div>
+                                <b>{e.title}</b>
+                                <div style={{ fontSize: "12px", color: "var(--muted)" }}>{e.category}</div>
+                                {e.suspendedReason && (
+                                  <div style={{ fontSize: "11px", color: "var(--red)", marginTop: "2px" }}>
+                                    Suspended: {e.suspendedReason}
+                                  </div>
+                                )}
                               </div>
-                            )}
+                            </div>
                           </td>
                           <td>
                             <b>{e.organizerName}</b>

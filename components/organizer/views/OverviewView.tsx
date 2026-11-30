@@ -165,7 +165,7 @@ export default function OverviewView() {
               return (
                 <div key={ev.id} className="org-card" style={ev.posterUrl ? { padding: 0, overflow: "hidden" } : undefined}>
                   {ev.posterUrl && (
-                    <div style={{ width: "100%", aspectRatio: "3 / 2", background: "#f0f0f8", overflow: "hidden" }}>
+                    <div style={{ width: "100%", aspectRatio: "16 / 9", maxHeight: "170px", background: "#f0f0f8", overflow: "hidden" }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={ev.posterUrl}
@@ -174,7 +174,7 @@ export default function OverviewView() {
                       />
                     </div>
                   )}
-                  <div style={ev.posterUrl ? { padding: "18px 20px 22px" } : undefined}>
+                  <div style={{ padding: ev.posterUrl ? "18px 20px 22px" : 0, display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
                     <div className="org-card-head">
                       <span className="org-card-cat">{ev.category}</span>
                       <span className={`badge-st badge-${ev.status.toLowerCase()}`}>

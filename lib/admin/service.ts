@@ -168,6 +168,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       category: e.category,
       city: e.city,
       venue: e.venue,
+      posterUrl: e.posterUrl,
       status: e.status as any,
       startsAt: e.startsAt.toISOString(),
       endsAt: e.endsAt.toISOString(),

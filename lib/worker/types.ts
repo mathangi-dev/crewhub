@@ -3,6 +3,7 @@ export type Ev = {
   id: string;
   n: string; c: string; v: string; city: string; d: string; t: string; i: string; tags: string[]; b: string;
   org: string; time: string; rep: string; dl: string; desc: string; jobs: Job[];
+  posterUrl?: string | null;
 };
 export type AppStatus = "Pending" | "Confirmed" | "Waitlisted" | "Rejected" | "Cancelled";
 export type WorkerAttendance = {

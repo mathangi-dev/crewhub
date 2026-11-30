@@ -168,33 +168,42 @@ export default function CrewView() {
       {selectedEvent && (
         <div className="panel org-event-detail-banner" style={{ marginTop: "20px" }}>
           <div className="org-event-detail-top">
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-                <span className="org-card-cat">{selectedEvent.category}</span>
-                <span className={`badge-st badge-${selectedEvent.status.toLowerCase()}`}>
-                  {selectedEvent.status}
-                </span>
-              </div>
-              <h3 style={{ margin: "0 0 6px", fontSize: "22px", letterSpacing: "-0.4px" }}>
-                {selectedEvent.title}
-              </h3>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", color: "var(--muted)", fontSize: "13px" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                  <span className="ms">location_on</span>
-                  {selectedEvent.venue}, {selectedEvent.city}
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                  <span className="ms">calendar_today</span>
-                  {new Date(selectedEvent.startsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                  <span className="ms">schedule</span>
-                  {new Date(selectedEvent.startsAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "numeric", hour12: true })}
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                  <span className="ms">hourglass_bottom</span>
-                  Deadline: {new Date(selectedEvent.applicationDeadline).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                </span>
+            <div style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
+              {selectedEvent.posterUrl && (
+                <img
+                  src={selectedEvent.posterUrl}
+                  alt={selectedEvent.title}
+                  style={{ width: "72px", height: "72px", borderRadius: "12px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
+                />
+              )}
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                  <span className="org-card-cat">{selectedEvent.category}</span>
+                  <span className={`badge-st badge-${selectedEvent.status.toLowerCase()}`}>
+                    {selectedEvent.status}
+                  </span>
+                </div>
+                <h3 style={{ margin: "0 0 6px", fontSize: "22px", letterSpacing: "-0.4px" }}>
+                  {selectedEvent.title}
+                </h3>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", color: "var(--muted)", fontSize: "13px" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <span className="ms">location_on</span>
+                    {selectedEvent.venue}, {selectedEvent.city}
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <span className="ms">calendar_today</span>
+                    {new Date(selectedEvent.startsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <span className="ms">schedule</span>
+                    {new Date(selectedEvent.startsAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "numeric", hour12: true })}
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <span className="ms">hourglass_bottom</span>
+                    Deadline: {new Date(selectedEvent.applicationDeadline).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                  </span>
+                </div>
               </div>
             </div>
 

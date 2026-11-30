@@ -84,7 +84,17 @@ export default function OverviewView() {
           {openList.length === 0 ? <div className="panel empty">No open events right now.</div> : (
             <>
               <Link className="feat" href={`/worker/events/${openList[0].id}`}>
-                <span className="lg"><span className="ms">{openList[0].i}</span></span>
+                <span className="lg" style={{ overflow: "hidden", position: "relative", background: openList[0].posterUrl ? "#111" : undefined }}>
+                  {openList[0].posterUrl ? (
+                    <img
+                      src={openList[0].posterUrl}
+                      alt={openList[0].n}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "12px", display: "block" }}
+                    />
+                  ) : (
+                    <span className="ms">{openList[0].i}</span>
+                  )}
+                </span>
                 <div><small>Featured</small><b>{openList[0].n}</b><span>{openList[0].v}, {openList[0].city} · {money(Math.max(...openList[0].jobs.map((j) => j.w)))}/day</span></div>
               </Link>
               {openList.slice(1).map((e) => <JobCard key={e.id} e={e} />)}

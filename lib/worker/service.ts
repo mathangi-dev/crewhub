@@ -71,6 +71,7 @@ export function formatEvent(e: any): Ev {
     dl: fmtDate(new Date(e.applicationDeadline)),
     desc: e.description,
     jobs,
+    posterUrl: e.posterUrl || null,
   };
 }
 
