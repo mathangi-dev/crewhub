@@ -626,10 +626,10 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                                 <img
                                   src={e.posterUrl}
                                   alt={e.title}
-                                  style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
+                                  style={{ width: "56px", height: "40px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
                                 />
                               ) : (
-                                <div style={{ width: "40px", height: "40px", borderRadius: "8px", background: "#f0f0f8", display: "grid", placeItems: "center", flexShrink: 0, color: "var(--muted)" }}>
+                                <div style={{ width: "56px", height: "40px", borderRadius: "8px", background: "#f0f0f8", display: "grid", placeItems: "center", flexShrink: 0, color: "var(--muted)" }}>
                                   <span className="ms" style={{ fontSize: "20px" }}>event</span>
                                 </div>
                               )}
@@ -1064,10 +1064,10 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                                 <img
                                   src={e.posterUrl}
                                   alt={e.title}
-                                  style={{ width: "44px", height: "44px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
+                                  style={{ width: "56px", height: "40px", borderRadius: "8px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
                                 />
                               ) : (
-                                <div style={{ width: "44px", height: "44px", borderRadius: "8px", background: "#f0f0f8", display: "grid", placeItems: "center", flexShrink: 0, color: "var(--muted)" }}>
+                                <div style={{ width: "56px", height: "40px", borderRadius: "8px", background: "#f0f0f8", display: "grid", placeItems: "center", flexShrink: 0, color: "var(--muted)" }}>
                                   <span className="ms" style={{ fontSize: "20px" }}>event</span>
                                 </div>
                               )}

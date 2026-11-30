@@ -89,7 +89,7 @@ export default function OverviewView() {
                     <img
                       src={openList[0].posterUrl}
                       alt={openList[0].n}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "12px", display: "block" }}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                     />
                   ) : (
                     <span className="ms">{openList[0].i}</span>

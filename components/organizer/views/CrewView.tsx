@@ -173,7 +173,7 @@ export default function CrewView() {
                 <img
                   src={selectedEvent.posterUrl}
                   alt={selectedEvent.title}
-                  style={{ width: "72px", height: "72px", borderRadius: "12px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
+                  style={{ width: "80px", height: "60px", borderRadius: "12px", objectFit: "cover", flexShrink: 0, border: "1px solid #e0e0ee" }}
                 />
               )}
               <div>

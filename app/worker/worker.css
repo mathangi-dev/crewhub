@@ -112,7 +112,7 @@
   height: 40px;
   border: 0;
   background: none;
-  border-radius: 50%;
+  border-radius: 10px;
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -141,7 +141,7 @@
 .wk .av {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: 10px;
   background: #000;
   color: #fff;
   font-weight: 600;
@@ -149,6 +149,7 @@
   place-items: center;
   border: 0;
   cursor: pointer;
+  transition: transform 0.15s ease, border-radius 0.15s ease;
 }
 
 .wk .pn {
@@ -1089,14 +1090,39 @@
 }
 
 .wk .lg {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+  width: 68px;
+  height: 52px;
+  border-radius: 12px;
   background: #111;
   color: #fff;
   display: grid;
   place-items: center;
   flex: none;
+  overflow: hidden;
+  position: relative;
+}
+
+.wk .lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wk .lg .ms {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.wk .feat .lg {
+  width: 80px;
+  height: 58px;
+  border-radius: 14px;
+}
+
+.wk .feat .lg .ms {
+  font-size: 28px;
+  line-height: 1;
 }
 
 .wk .feat {
@@ -1888,12 +1914,26 @@
   .wk .av {
     width: 36px;
     height: 36px;
+    border-radius: 8px;
     font-size: 13px;
   }
 
   .wk .ib {
     width: 36px;
     height: 36px;
+    border-radius: 8px;
+  }
+
+  .wk .lg {
+    width: 60px;
+    height: 46px;
+    border-radius: 10px;
+  }
+
+  .wk .feat .lg {
+    width: 68px;
+    height: 52px;
+    border-radius: 12px;
   }
 }
 
@@ -1904,5 +1944,17 @@
 
   .wk .pn-item .ms {
     font-size: 18px;
+  }
+
+  .wk .lg {
+    width: 52px;
+    height: 42px;
+    border-radius: 8px;
+  }
+
+  .wk .feat .lg {
+    width: 60px;
+    height: 46px;
+    border-radius: 10px;
   }
 }
