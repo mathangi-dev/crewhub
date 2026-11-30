@@ -1143,6 +1143,18 @@
   line-height: 1;
 }
 
+.badge-verified {
+  font-size: 11px;
+  font-weight: 600;
+  color: #05944f;
+  background: #e6f7ef;
+  padding: 2px 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .wk .feat {
   display: flex;
   gap: 16px;

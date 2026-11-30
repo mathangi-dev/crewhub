@@ -5,6 +5,36 @@ import { money } from "@/lib/worker/format";
 import { Badge, Empty } from "../ui";
 import { useWorker } from "../WorkerProvider";
 
+function parseDescription(desc: string) {
+  const parts = desc.split(/--- Coordinator & Contact Info ---/i);
+  const mainDesc = parts[0]?.trim() || desc;
+  const contactPart = parts[1]?.trim() || "";
+
+  let coordinator: string | null = null;
+  let phone: string | null = null;
+  let email: string | null = null;
+  let note: string | null = null;
+
+  if (contactPart) {
+    const lines = contactPart.split("\n");
+    for (const l of lines) {
+      const matchCoord = l.match(/Coordinator:\s*(.+)/i);
+      if (matchCoord) coordinator = matchCoord[1].trim();
+
+      const matchPhone = l.match(/Phone:\s*(.+)/i);
+      if (matchPhone) phone = matchPhone[1].trim();
+
+      const matchEmail = l.match(/Email:\s*(.+)/i);
+      if (matchEmail) email = matchEmail[1].trim();
+
+      const matchNote = l.match(/On-site note:\s*(.+)/i);
+      if (matchNote) note = matchNote[1].trim();
+    }
+  }
+
+  return { mainDesc, coordinator, phone, email, note };
+}
+
 export default function EventDetailView({ id }: { id: string }) {
   const { events, apps, apply } = useWorker();
   const [pick, setPick] = useState<number | null>(null);
@@ -15,6 +45,12 @@ export default function EventDetailView({ id }: { id: string }) {
   const back = <Link className="bk" href="/worker/events"><span className="ms">arrow_back</span>Events</Link>;
   if (!e) return <>{back}<Empty>This event was not found.</Empty></>;
   const mine = apps.find((a) => a.ev === e.id);
+  const wages = e.jobs.map((j) => j.w);
+  const minWage = wages.length ? Math.min(...wages) : 0;
+  const maxWage = wages.length ? Math.max(...wages) : 0;
+  const wageRange = minWage === maxWage ? money(minWage) : `${money(minWage)} – ${money(maxWage)}`;
+  const totalSpots = e.jobs.reduce((acc, j) => acc + j.v, 0);
+  const { mainDesc, coordinator, phone, email, note } = parseDescription(e.desc);
 
   async function submit() {
     if (pick === null) { setError("Choose a role to apply for."); return; }
@@ -63,7 +99,155 @@ export default function EventDetailView({ id }: { id: string }) {
       </div>
       <div className="dt">
         <div>
-          <div className="panel"><div className="ph"><h2>About this event</h2></div><div className="pad">{e.desc}</div></div>
+          <div className="panel">
+            <div className="ph" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+              <h2>About this event</h2>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <span className="badge-verified">
+                  <span className="ms" style={{ fontSize: "14px" }}>verified</span> Verified Event
+                </span>
+                <span className="tag tg-pop" style={{ fontSize: "12px", margin: 0 }}>{e.c}</span>
+              </div>
+            </div>
+
+            <div className="pad" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              {/* Structured Key Metrics Bar */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 130px), 1fr))", gap: "10px" }}>
+                <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "12px", padding: "12px 14px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--muted)", fontSize: "12px", fontWeight: 600 }}>
+                    <span className="ms" style={{ fontSize: "16px", color: "var(--blue)" }}>group</span> Total Vacancies
+                  </div>
+                  <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px", color: "#111" }}>
+                    {totalSpots} spots
+                  </div>
+                  <div style={{ fontSize: "11px", color: "var(--muted)" }}>across {e.jobs.length} roles</div>
+                </div>
+
+                <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "12px", padding: "12px 14px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--muted)", fontSize: "12px", fontWeight: 600 }}>
+                    <span className="ms" style={{ fontSize: "16px", color: "#05944f" }}>payments</span> Daily Wage
+                  </div>
+                  <div style={{ fontSize: "18px", fontWeight: 700, marginTop: "4px", color: "#111" }}>
+                    {wageRange}
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#05944f", fontWeight: 600 }}>Direct UPI Transfer</div>
+                </div>
+
+                <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "12px", padding: "12px 14px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--muted)", fontSize: "12px", fontWeight: 600 }}>
+                    <span className="ms" style={{ fontSize: "16px", color: "#d97706" }}>schedule</span> Shift Timing
+                  </div>
+                  <div style={{ fontSize: "14.5px", fontWeight: 700, marginTop: "4px", color: "#111", lineHeight: 1.2 }}>
+                    {e.time}
+                  </div>
+                  <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "2px" }}>Report by {e.rep}</div>
+                </div>
+
+                <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "12px", padding: "12px 14px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--muted)", fontSize: "12px", fontWeight: 600 }}>
+                    <span className="ms" style={{ fontSize: "16px", color: "#7c3aed" }}>business</span> Organizer
+                  </div>
+                  <div style={{ fontSize: "15px", fontWeight: 700, marginTop: "4px", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={e.org}>
+                    {e.org}
+                  </div>
+                  <div style={{ fontSize: "11px", color: "var(--muted)" }}>{e.city}</div>
+                </div>
+              </div>
+
+              {/* Event Overview Section */}
+              <div>
+                <h3 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 8px", color: "#111" }}>Event Overview</h3>
+                <p style={{ margin: 0, fontSize: "14.5px", lineHeight: "1.65", color: "#374151", whiteSpace: "pre-line" }}>
+                  {mainDesc}
+                </p>
+              </div>
+
+              {/* Volunteer Highlights & Guidelines Grid */}
+              <div style={{ background: "#f9fafb", border: "1px solid var(--line)", borderRadius: "14px", padding: "16px" }}>
+                <h3 style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 12px", color: "#111", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <span className="ms" style={{ fontSize: "18px", color: "var(--blue)" }}>verified_user</span> Volunteer Guidelines & Perks
+                </h3>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: "12px" }}>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                    <span className="ms" style={{ fontSize: "18px", color: "#05944f", flexShrink: 0, marginTop: "2px" }}>check_circle</span>
+                    <div style={{ fontSize: "13px", lineHeight: "1.4" }}>
+                      <b style={{ display: "block", color: "#111" }}>Fast Payouts</b>
+                      <span style={{ color: "var(--muted)" }}>Direct to verified UPI account within 24-48 hours after event checkout.</span>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                    <span className="ms" style={{ fontSize: "18px", color: "#2563eb", flexShrink: 0, marginTop: "2px" }}>restaurant</span>
+                    <div style={{ fontSize: "13px", lineHeight: "1.4" }}>
+                      <b style={{ display: "block", color: "#111" }}>Meals & Refreshments</b>
+                      <span style={{ color: "var(--muted)" }}>Meals and drinking water provided on-site during crew shifts.</span>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                    <span className="ms" style={{ fontSize: "18px", color: "#d97706", flexShrink: 0, marginTop: "2px" }}>badge</span>
+                    <div style={{ fontSize: "13px", lineHeight: "1.4" }}>
+                      <b style={{ display: "block", color: "#111" }}>Crew Pass & Briefing</b>
+                      <span style={{ color: "var(--muted)" }}>Official crew identification provided with full team briefing upon arrival.</span>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+                    <span className="ms" style={{ fontSize: "18px", color: "#7c3aed", flexShrink: 0, marginTop: "2px" }}>assignment_turned_in</span>
+                    <div style={{ fontSize: "13px", lineHeight: "1.4" }}>
+                      <b style={{ display: "block", color: "#111" }}>Attendance Tracking</b>
+                      <span style={{ color: "var(--muted)" }}>Digital check-in / check-out verification to guarantee your work record.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Coordinator / On-Site Assistance Card */}
+              {(coordinator || phone || email || note) ? (
+                <div style={{ background: "#eef4ff", border: "1px solid #c7d9fe", borderRadius: "14px", padding: "16px" }}>
+                  <h3 style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 10px", color: "#1e40af", display: "flex", alignItems: "center", gap: "6px" }}>
+                    <span className="ms" style={{ fontSize: "18px" }}>support_agent</span> On-Site Coordinator & Contact
+                  </h3>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: "10px", fontSize: "13px" }}>
+                    {coordinator && (
+                      <div>
+                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Coordinator</span>
+                        <b style={{ color: "#0f172a" }}>{coordinator}</b>
+                      </div>
+                    )}
+                    {phone && (
+                      <div>
+                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Phone</span>
+                        <a href={`tel:${phone}`} style={{ color: "var(--blue)", fontWeight: 600, textDecoration: "none" }}>{phone}</a>
+                      </div>
+                    )}
+                    {email && (
+                      <div>
+                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Email</span>
+                        <a href={`mailto:${email}`} style={{ color: "var(--blue)", fontWeight: 600, textDecoration: "none" }}>{email}</a>
+                      </div>
+                    )}
+                    {note && (
+                      <div style={{ gridColumn: "1 / -1" }}>
+                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>On-Site Instructions</span>
+                        <span style={{ color: "#1e293b", fontWeight: 500 }}>{note}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ background: "#f8fafc", border: "1px solid var(--line)", borderRadius: "12px", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "#e2e8f0", display: "grid", placeItems: "center", color: "#334155" }}>
+                      <span className="ms" style={{ fontSize: "20px" }}>contact_support</span>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: "13px", fontWeight: 700, color: "#111" }}>Need Assistance?</div>
+                      <div style={{ fontSize: "12px", color: "var(--muted)" }}>Check in at the Volunteer Desk at {e.v} on reporting time ({e.rep})</div>
+                    </div>
+                  </div>
+                  <span className="tag tg-grey" style={{ margin: 0, fontSize: "12px" }}>Hosted by {e.org}</span>
+                </div>
+              )}
+            </div>
+          </div>
           <div className="panel" style={{ marginTop: 16 }}>
             <div className="ph"><h2>Details</h2></div>
             <dl className="kv">
