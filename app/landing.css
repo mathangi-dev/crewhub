@@ -1,5 +1,5 @@
 .lp{--soft:#F6F6FF}
-.lp .wrap{width:100%;max-width:100%;margin:0 auto;padding:0 clamp(16px,2vw,32px)}
+.lp .wrap{width:100%;max-width:1400px;margin:0 auto;padding:0 clamp(18px,3vw,48px)}
 .lp header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
 .lp .nav{display:flex;align-items:center;gap:24px;height:64px}
 .lp .logo{font-weight:700;font-size:22px;letter-spacing:-.5px;text-decoration:none}

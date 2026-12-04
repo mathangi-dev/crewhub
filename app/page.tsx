@@ -54,18 +54,20 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       </header>
 
       <main id="top">
-        <div className="hero-card has-photo">
-          <div className="stage" style={{ backgroundImage: "url(/hero.jpg)" }} />
-          <div className="shade" />
-          <div className="hero-in">
-            <p className="kick">Safe event jobs &amp; easy crew hiring</p>
-            <h1>Hire event helpers. Get paid safely.</h1>
-            <p className="lead">Organizers post event jobs and pay CrewHub upfront when publishing. Volunteers apply, work the event, and CrewHub Admin sends every volunteer their full pay directly.</p>
-            <div className="cta">
-              <Link className="btn outline" href="/register?role=worker">Join as Volunteer</Link>
-              <Link className="btn dark" href="/register?role=organizer">Join as Organizer</Link>
+        <div className="wrap">
+          <div className="hero-card has-photo">
+            <div className="stage" style={{ backgroundImage: "url(/hero.jpg)" }} />
+            <div className="shade" />
+            <div className="hero-in">
+              <p className="kick">Safe event jobs &amp; easy crew hiring</p>
+              <h1>Hire event helpers. Get paid safely.</h1>
+              <p className="lead">Organizers post event jobs and pay CrewHub upfront when publishing. Volunteers apply, work the event, and CrewHub Admin sends every volunteer their full pay directly.</p>
+              <div className="cta">
+                <Link className="btn outline" href="/register?role=worker">Join as Volunteer</Link>
+                <Link className="btn dark" href="/register?role=organizer">Join as Organizer</Link>
+              </div>
+              <p className="login">Already a member? <Link href="/login">Log in</Link></p>
             </div>
-            <p className="login">Already a member? <Link href="/login">Log in</Link></p>
           </div>
         </div>
 
