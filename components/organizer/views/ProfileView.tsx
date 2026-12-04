@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useOrganizer } from "../OrganizerProvider";
 
-function SocialBadgeLink({
+function HeroSocialLink({
   href,
   label,
   icon,
@@ -19,22 +19,9 @@ function SocialBadgeLink({
       href={fullHref}
       target="_blank"
       rel="noopener noreferrer"
-      className="tag"
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "5px",
-        background: "#f4f5fa",
-        color: "#111",
-        border: "1px solid var(--line)",
-        textDecoration: "none",
-        fontSize: "12px",
-        fontWeight: 600,
-        padding: "4px 10px",
-        borderRadius: "8px",
-      }}
+      className="org-profile-hero-link"
     >
-      <span className="ms" style={{ fontSize: "14px" }}>{icon}</span>
+      <span className="ms" style={{ fontSize: "15px" }}>{icon}</span>
       {label}
     </a>
   );
@@ -56,6 +43,7 @@ export default function ProfileView() {
   const [linkedin, setLinkedin] = useState(profile.linkedin || "");
   const [otherSocial, setOtherSocial] = useState(profile.otherSocial || "");
 
+  const [isDragging, setIsDragging] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -85,7 +73,6 @@ export default function ProfileView() {
       return;
     }
 
-    // Immediate preview fallback while uploading
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -105,7 +92,7 @@ export default function ProfileView() {
       const result = await res.json();
       if (res.ok && result.url) {
         setLogoUrl(result.url);
-        toast("Company logo uploaded. Click Save Profile to keep changes.");
+        toast("Company logo uploaded. Click Save profile to keep changes.");
       } else {
         toast(result?.error || "Could not upload logo file.");
       }
@@ -118,6 +105,13 @@ export default function ProfileView() {
 
   const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    if (file) await handleLogoFile(file);
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
     if (file) await handleLogoFile(file);
   };
 
@@ -170,350 +164,292 @@ export default function ProfileView() {
     .toUpperCase();
 
   return (
-    <div className="org-crew-container">
-      <div
-        className="org-crew-header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-          gap: "12px",
-        }}
-      >
+    <div className="org-page">
+      {/* CrewHub Page Header */}
+      <div className="head">
         <div>
-          <h2>Organizer Profile</h2>
-          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
-            Add your company logo, website, social links, and details so Admin and volunteers know your event team.
+          <h1>Organizer profile</h1>
+          <p className="sub">
+            Keep your team details, logo, website, and social links updated so Admin and volunteers trust your events.
           </p>
         </div>
-        <Link className="btn sm ghost" href="/organizer?tab=overview">
-          <span className="ms" style={{ fontSize: "16px" }}>arrow_back</span>
-          Back to Overview
-        </Link>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <Link className="btn sec sm" href="/organizer?tab=overview">
+            <span className="ms" style={{ fontSize: "16px" }}>arrow_back</span>
+            Back to overview
+          </Link>
+          <Link className="btn sm" href="/organizer?tab=create">
+            <span className="ms" style={{ fontSize: "16px" }}>add</span>
+            Post event
+          </Link>
+        </div>
       </div>
 
-      {/* Summary Header Card */}
-      <div
-        className="panel"
-        style={{
-          marginTop: "16px",
-          padding: "20px 24px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px", minWidth: 0 }}>
-          <div
-            style={{
-              width: "72px",
-              height: "58px",
-              borderRadius: "12px",
-              background: logoUrl ? "#fff" : "#111",
-              border: logoUrl ? "1px solid var(--line)" : "none",
-              color: "#fff",
-              display: "grid",
-              placeItems: "center",
-              fontSize: "20px",
-              fontWeight: 700,
-              flexShrink: 0,
-              overflow: "hidden",
-            }}
-          >
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={orgName || "Company logo"}
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-              />
-            ) : (
-              initials
-            )}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <h3 style={{ margin: 0, fontSize: "20px" }}>{orgName || name || "Organizer"}</h3>
-              {profile.verified ? (
-                <span className="badge-verified" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                  <span className="ms" style={{ fontSize: "14px" }}>verified</span> Checked Organizer
-                </span>
+      {/* CrewHub Signature Black Hero Identity Card */}
+      <div className="hero2" style={{ marginBottom: "20px" }}>
+        <div className="org-profile-hero-row">
+          <div className="org-profile-hero-main">
+            <div className={`org-profile-logo-frame ${logoUrl ? "has-logo" : ""}`}>
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt={orgName || "Company logo"} />
               ) : (
-                <span className="badge-pay badge-pay-pending">Waiting for Admin Check</span>
+                initials
               )}
             </div>
-            <div style={{ fontSize: "13px", color: "var(--muted)", marginTop: "4px" }}>
-              {profile.email} · {data.stats.totalEvents} Event{data.stats.totalEvents === 1 ? "" : "s"} Posted
-            </div>
-            {(website || instagram || facebook || linkedin || otherSocial) && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "10px" }}>
-                <SocialBadgeLink href={website} label="Website" icon="language" />
-                <SocialBadgeLink href={instagram} label="Instagram" icon="photo_camera" />
-                <SocialBadgeLink href={facebook} label="Facebook" icon="thumb_up" />
-                <SocialBadgeLink href={linkedin} label="LinkedIn" icon="work" />
-                <SocialBadgeLink href={otherSocial} label="Social Link" icon="link" />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <span className="hi" style={{ color: "#ffffff", fontWeight: 700, fontSize: "20px" }}>
+                  {orgName || name || "Organizer"}
+                </span>
+                {profile.verified ? (
+                  <span
+                    className="tag"
+                    style={{
+                      margin: 0,
+                      background: "var(--mint)",
+                      color: "#0d5a38",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <span className="ms" style={{ fontSize: "14px" }}>verified</span> Checked Organizer
+                  </span>
+                ) : (
+                  <span className="tag" style={{ margin: 0, background: "var(--butter)", color: "#111" }}>
+                    Waiting for Admin check
+                  </span>
+                )}
               </div>
-            )}
+              <div style={{ fontSize: "13.5px", color: "#c8c8d2", marginTop: "4px" }}>
+                {name ? `Owner: ${name} · ` : ""}
+                {profile.email} · {data.stats.totalEvents} event{data.stats.totalEvents === 1 ? "" : "s"} posted
+              </div>
+
+              {(website || instagram || facebook || linkedin || otherSocial) && (
+                <div className="org-profile-hero-links">
+                  <HeroSocialLink href={website} label="Website" icon="language" />
+                  <HeroSocialLink href={instagram} label="Instagram" icon="photo_camera" />
+                  <HeroSocialLink href={facebook} label="Facebook" icon="thumb_up" />
+                  <HeroSocialLink href={linkedin} label="LinkedIn" icon="work" />
+                  <HeroSocialLink href={otherSocial} label="Social Link" icon="link" />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="org-hero-btn"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingLogo}
+            >
+              <span className="ms">photo_camera</span>
+              <span>{uploadingLogo ? "Uploading..." : logoUrl ? "Change logo" : "Upload logo"}</span>
+            </button>
           </div>
         </div>
-
-        <Link className="btn sm" href="/organizer?tab=create">
-          <span className="ms" style={{ fontSize: "16px" }}>add</span>
-          Post New Event
-        </Link>
       </div>
 
+      {/* Incomplete Profile Notice */}
       {isIncomplete && (
         <div
+          className="offer"
           style={{
-            marginTop: "14px",
-            background: "#fffbe6",
-            border: "1px solid #ffe58f",
-            borderRadius: "14px",
-            padding: "12px 16px",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            fontSize: "13.5px",
-            color: "#92400e",
+            background: "var(--butter)",
+            borderColor: "#eadc8c",
+            color: "#111",
           }}
         >
-          <span className="ms" style={{ fontSize: "20px" }}>info</span>
-          <span>Complete your phone number and organization description below so Admin can check and approve your organizer profile.</span>
+          <span className="ms" style={{ fontSize: "22px" }}>info</span>
+          <div className="t" style={{ fontSize: "14px" }}>
+            <b>Complete your profile:</b> Add your mobile number and organization description below so Admin can check and approve your account.
+          </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
-            gap: "18px",
-            marginTop: "18px",
-          }}
-        >
+      {/* Hidden Shared File Input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        onChange={handleLogoChange}
+        style={{ display: "none" }}
+        id="org_logo_input"
+      />
+
+      <form className="f" onSubmit={handleSubmit} noValidate>
+        <div className="pf">
           {/* Left Panel: Company Logo & Basic Details */}
-          <div className="panel" style={{ padding: "22px" }}>
-            <h3 style={{ margin: "0 0 16px", fontSize: "17px" }}>Company Logo &amp; Basic Details</h3>
-
-            {/* Logo Uploader */}
-            <div
-              style={{
-                background: "#f8f9fc",
-                border: "1px solid var(--line)",
-                borderRadius: "12px",
-                padding: "14px",
-                marginBottom: "16px",
-                display: "flex",
-                alignItems: "center",
-                gap: "14px",
-                flexWrap: "wrap",
-              }}
-            >
+          <div className="panel">
+            <div className="ph">
+              <h2>Company logo &amp; details</h2>
+            </div>
+            <div className="pad">
               <div
-                style={{
-                  width: "76px",
-                  height: "60px",
-                  borderRadius: "10px",
-                  background: logoUrl ? "#fff" : "#111",
-                  border: "1px solid var(--line)",
-                  color: "#fff",
-                  display: "grid",
-                  placeItems: "center",
-                  fontWeight: 700,
-                  fontSize: "18px",
-                  overflow: "hidden",
-                  flexShrink: 0,
+                className={`org-logo-upload-box ${isDragging ? "dragging" : ""}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
                 }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
               >
-                {logoUrl ? (
-                  <img
-                    src={logoUrl}
-                    alt="Company logo preview"
-                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                  />
-                ) : (
-                  initials
-                )}
-              </div>
-
-              <div style={{ flex: 1, minWidth: "180px" }}>
-                <div style={{ fontSize: "13px", fontWeight: 700, color: "#111" }}>
-                  Company Logo (Profile Picture)
-                </div>
-                <div style={{ fontSize: "12px", color: "var(--muted)", marginTop: "2px" }}>
-                  Shown in your header avatar, Admin list, and event pages. PNG, JPG, or WEBP.
-                </div>
-                <div style={{ display: "flex", gap: "8px", marginTop: "10px", flexWrap: "wrap" }}>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    onChange={handleLogoChange}
-                    style={{ display: "none" }}
-                    id="org_logo_input"
-                  />
-                  <button
-                    type="button"
-                    className="btn sm ghost"
-                    disabled={uploadingLogo}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <span className="ms" style={{ fontSize: "16px" }}>upload</span>
-                    {uploadingLogo ? "Uploading..." : logoUrl ? "Change Logo" : "Upload Logo"}
-                  </button>
-                  {logoUrl && (
-                    <button
-                      type="button"
-                      className="btn sm ghost"
-                      onClick={removeLogo}
-                      style={{ color: "var(--red)" }}
-                    >
-                      <span className="ms" style={{ fontSize: "16px" }}>delete</span>
-                      Remove
-                    </button>
+                <div className={`org-logo-thumb ${logoUrl ? "has-logo" : ""}`}>
+                  {logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={logoUrl} alt="Company logo preview" />
+                  ) : (
+                    initials
                   )}
                 </div>
-              </div>
-            </div>
 
-            <div className="form-group" style={{ marginBottom: "14px" }}>
-              <label htmlFor="org_person_name" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
-                Your Full Name *
-              </label>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#111" }}>
+                    Company logo (profile picture)
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "var(--muted)", marginTop: "2px", lineHeight: 1.4 }}>
+                    Drop an image here or click upload. Shown on your events, header menu, and Admin review list.
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", marginTop: "10px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn sec sm"
+                      disabled={uploadingLogo}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <span className="ms" style={{ fontSize: "16px" }}>upload</span>
+                      {uploadingLogo ? "Uploading..." : logoUrl ? "Change logo" : "Upload logo"}
+                    </button>
+                    {logoUrl && (
+                      <button
+                        type="button"
+                        className="btn sm ghost"
+                        onClick={removeLogo}
+                        style={{ color: "var(--red)" }}
+                      >
+                        <span className="ms" style={{ fontSize: "16px" }}>delete</span>
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <label htmlFor="org_person_name">Your full name *</label>
               <input
                 id="org_person_name"
                 type="text"
-                className="inp"
                 placeholder="e.g. Mathangi S."
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-              {errs.name && <div style={{ color: "var(--red)", fontSize: "12px", marginTop: "4px" }}>{errs.name}</div>}
-            </div>
+              <p className="er">{errs.name}</p>
 
-            <div className="form-group" style={{ marginBottom: "14px" }}>
-              <label htmlFor="org_company_name" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
-                Organization / Event Team Name *
+              <label htmlFor="org_company_name" style={{ marginTop: "8px" }}>
+                Organization or event team name *
               </label>
               <input
                 id="org_company_name"
                 type="text"
-                className="inp"
                 placeholder="e.g. Grand Events Hub"
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
               />
-              {errs.orgName && <div style={{ color: "var(--red)", fontSize: "12px", marginTop: "4px" }}>{errs.orgName}</div>}
-            </div>
+              <p className="er">{errs.orgName}</p>
 
-            <div className="form-group" style={{ marginBottom: "14px" }}>
-              <label htmlFor="org_email" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
-                Account Email
-              </label>
+              <label htmlFor="org_email" style={{ marginTop: "8px" }}>Account email</label>
               <input
                 id="org_email"
                 type="text"
-                className="inp"
                 value={profile.email}
                 readOnly
-                style={{ background: "#f4f4fa", color: "var(--muted)" }}
               />
-            </div>
 
-            <div className="form-group">
-              <label htmlFor="org_phone" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
-                Private Mobile Number
-              </label>
+              <label htmlFor="org_phone">Private mobile number</label>
               <input
                 id="org_phone"
                 type="tel"
-                className="inp"
                 placeholder="10-digit mobile number"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
-              {errs.phone && <div style={{ color: "var(--red)", fontSize: "12px", marginTop: "4px" }}>{errs.phone}</div>}
-              <p style={{ fontSize: "12px", color: "var(--muted)", margin: "6px 0 0" }}>
-                Only CrewHub Admin sees this number to check your account. It is never shown to volunteers.
+              <p className="er">{errs.phone}</p>
+              <p className="sub" style={{ fontSize: "12.5px", marginTop: "-2px" }}>
+                Only CrewHub Admin sees this number to check your account. Never shown to volunteers.
               </p>
             </div>
           </div>
 
           {/* Right Panel: Website & Social Links */}
-          <div className="panel" style={{ padding: "22px" }}>
-            <h3 style={{ margin: "0 0 6px", fontSize: "17px" }}>Website &amp; Social Links</h3>
-            <p style={{ margin: "0 0 16px", fontSize: "12.5px", color: "var(--muted)" }}>
-              Share your team website and social pages so volunteers and Admin can check your past work.
-            </p>
+          <div className="panel">
+            <div className="ph">
+              <h2>Website &amp; social links</h2>
+              <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Optional</span>
+            </div>
+            <div className="pad">
+              <p className="sub" style={{ fontSize: "13px", margin: "0 0 6px" }}>
+                Add your website and social pages so Admin and volunteers can verify your event team.
+              </p>
 
-            <div className="form-group" style={{ marginBottom: "14px" }}>
-              <label htmlFor="org_website" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
-                Organization / Event Team Website
+              <label htmlFor="org_website" className="org-field-head">
+                <span className="ms">language</span>
+                Organization or team website
               </label>
               <input
                 id="org_website"
                 type="url"
-                className="inp"
-                placeholder="https://www.yourcompany.com"
+                placeholder="https://www.yourteam.com"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
               />
-            </div>
 
-            <div className="form-group" style={{ marginBottom: "14px" }}>
-              <label htmlFor="org_instagram" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
+              <label htmlFor="org_instagram" className="org-field-head">
+                <span className="ms">photo_camera</span>
                 Instagram
               </label>
               <input
                 id="org_instagram"
                 type="text"
-                className="inp"
                 placeholder="https://instagram.com/yourteam or @yourteam"
                 value={instagram}
                 onChange={(e) => setInstagram(e.target.value)}
               />
-            </div>
 
-            <div className="form-group" style={{ marginBottom: "14px" }}>
-              <label htmlFor="org_facebook" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
+              <label htmlFor="org_facebook" className="org-field-head">
+                <span className="ms">thumb_up</span>
                 Facebook
               </label>
               <input
                 id="org_facebook"
                 type="text"
-                className="inp"
                 placeholder="https://facebook.com/yourpage"
                 value={facebook}
                 onChange={(e) => setFacebook(e.target.value)}
               />
-            </div>
 
-            <div className="form-group" style={{ marginBottom: "14px" }}>
-              <label htmlFor="org_linkedin" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
+              <label htmlFor="org_linkedin" className="org-field-head">
+                <span className="ms">work</span>
                 LinkedIn
               </label>
               <input
                 id="org_linkedin"
                 type="text"
-                className="inp"
                 placeholder="https://linkedin.com/company/yourteam"
                 value={linkedin}
                 onChange={(e) => setLinkedin(e.target.value)}
               />
-            </div>
 
-            <div className="form-group">
-              <label htmlFor="org_other_social" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
-                Other Social / Portfolio Link (X, YouTube, Linktree)
+              <label htmlFor="org_other_social" className="org-field-head">
+                <span className="ms">link</span>
+                Other link (YouTube, X, Linktree)
               </label>
               <input
                 id="org_other_social"
                 type="url"
-                className="inp"
-                placeholder="https://youtube.com/@yourteam or https://x.com/yourteam"
+                placeholder="https://youtube.com/@yourteam"
                 value={otherSocial}
                 onChange={(e) => setOtherSocial(e.target.value)}
               />
@@ -521,67 +457,50 @@ export default function ProfileView() {
           </div>
 
           {/* Full-Width Bottom Panel: Spacious About Organization Box */}
-          <div className="panel" style={{ padding: "22px", gridColumn: "1 / -1" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "12px", flexWrap: "wrap" }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: "17px" }}>About Your Organization &amp; Events</h3>
-                <p style={{ margin: "4px 0 0", fontSize: "12.5px", color: "var(--muted)" }}>
-                  Write clearly about your event team, the types of shows or programs you run, and how you work with volunteers.
-                </p>
-              </div>
-              <span style={{ fontSize: "12px", color: description.length > 2400 ? "var(--red)" : "var(--muted)", fontWeight: 600 }}>
+          <div className="panel" style={{ gridColumn: "1 / -1" }}>
+            <div className="ph">
+              <h2>About your organization &amp; events</h2>
+              <span
+                className="tag"
+                style={{
+                  margin: 0,
+                  background: description.length > 2400 ? "#fde8e8" : "var(--lav)",
+                  color: description.length > 2400 ? "var(--red)" : "#111",
+                }}
+              >
                 {description.length} / 2500
               </span>
             </div>
+            <div className="pad">
+              <p className="sub" style={{ fontSize: "13.5px", margin: "0 0 12px" }}>
+                Tell volunteers and CrewHub Admin about your company, the events you organize, and how your team works.
+              </p>
 
-            <div className="form-group">
               <textarea
                 id="org_desc"
                 rows={10}
-                className="inp"
                 style={{
-                  width: "100%",
-                  minHeight: "220px",
-                  height: "auto",
-                  padding: "14px 16px",
+                  minHeight: "230px",
                   resize: "vertical",
-                  lineHeight: 1.6,
-                  fontSize: "14.5px",
+                  lineHeight: 1.65,
                 }}
-                placeholder="Example: We are a Chennai-based event management team running music concerts, college fests, corporate shows, and exhibitions across Tamil Nadu. Our team supports 50 to 300 volunteers per show with clear shift timings, on-site meals, and timely payouts..."
+                placeholder="Example: We are a Chennai-based event team organizing music concerts, college fests, expos, and corporate shows across Tamil Nadu. Our team manages 50 to 300 crew members per event with clear reporting times, meals on site, and prompt payouts..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
-              {errs.description && (
-                <div style={{ color: "var(--red)", fontSize: "12px", marginTop: "6px" }}>{errs.description}</div>
-              )}
-            </div>
+              {errs.description && <p className="er">{errs.description}</p>}
+              {errs.form && <p className="er" style={{ fontWeight: 600, marginTop: "8px" }}>{errs.form}</p>}
 
-            {errs.form && (
-              <div style={{ color: "var(--red)", fontSize: "13px", fontWeight: 600, marginTop: "12px" }}>
-                {errs.form}
+              <div className="org-profile-actions-bar">
+                <Link className="btn sec" href="/organizer/password">
+                  <span className="ms" style={{ fontSize: "18px" }}>lock</span>
+                  Change password
+                </Link>
+                <button type="submit" className="btn" disabled={saving || uploadingLogo}>
+                  <span className="ms" style={{ fontSize: "18px" }}>save</span>
+                  {saving ? "Saving..." : "Save profile"}
+                </button>
               </div>
-            )}
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "10px",
-                marginTop: "18px",
-                paddingTop: "16px",
-                borderTop: "1px solid var(--line)",
-                flexWrap: "wrap",
-              }}
-            >
-              <Link className="btn ghost sm" href="/organizer/password">
-                <span className="ms" style={{ fontSize: "16px" }}>lock</span>
-                Change Password
-              </Link>
-              <button type="submit" className="btn sm" disabled={saving || uploadingLogo}>
-                <span className="ms" style={{ fontSize: "16px" }}>save</span>
-                {saving ? "Saving..." : "Save Profile"}
-              </button>
             </div>
           </div>
         </div>
