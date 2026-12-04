@@ -306,6 +306,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         email: u.email,
         orgName: u.organizerProfile?.orgName || u.name,
         phone: u.organizerProfile?.phone || "–",
+        upi: u.organizerProfile?.upi || "",
         description: u.organizerProfile?.description || "",
         logoUrl: u.organizerProfile?.logoUrl || "",
         website: u.organizerProfile?.website || "",

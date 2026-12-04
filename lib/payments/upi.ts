@@ -5,6 +5,9 @@
  * and 24-hour individual checkout deadline tracking.
  */
 
+export const ADMIN_UPI_ID = "8870244140@ptyes";
+export const ADMIN_PAYEE_NAME = "CrewHub Admin";
+
 export interface UpiPaymentIntentOptions {
   payeeUpi: string;
   payeeName: string;

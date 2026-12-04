@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOrganizer } from "../OrganizerProvider";
+import { ADMIN_UPI_ID } from "@/lib/payments/upi";
 
 export default function OverviewView() {
   const { data, updateEventStatus, ask } = useOrganizer();
@@ -17,7 +18,7 @@ export default function OverviewView() {
     const totalPayable = baseWages + fee;
     ask({
       title: "Pay & Publish Event",
-      body: `To publish "${ev.title}", pay ₹${totalPayable.toLocaleString("en-IN")} (₹${baseWages.toLocaleString("en-IN")} volunteer pay + ₹${fee.toLocaleString("en-IN")} 10% CrewHub fee) to crewhub.admin@okaxis. CrewHub saves this money safely and pays volunteers after the event. Enter your UPI Reference / UTR:`,
+      body: `To publish "${ev.title}", pay ₹${totalPayable.toLocaleString("en-IN")} (₹${baseWages.toLocaleString("en-IN")} volunteer pay + ₹${fee.toLocaleString("en-IN")} 10% CrewHub fee) to ${ADMIN_UPI_ID}. CrewHub saves this money safely and pays volunteers after the event. Enter your UPI Reference / UTR:`,
       input: "e.g. 432109876543 or UTR-...",
       defaultValue: `UTR-${Date.now().toString().slice(-8)}`,
       yes: "Pay & Publish Event",

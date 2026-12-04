@@ -4,7 +4,13 @@ import { useRouter } from "next/navigation";
 import { useOrganizer } from "../OrganizerProvider";
 import type { CreateEventInput } from "@/lib/organizer/types";
 import { ALL_EVENT_ROLES, filterRoles, EVENT_ROLE_CATEGORIES } from "@/lib/constants/eventRoles";
-import { generateUpiPayload, getUpiQrCodeUrl, getUpiDeepLinks } from "@/lib/payments/upi";
+import {
+  ADMIN_UPI_ID,
+  ADMIN_PAYEE_NAME,
+  generateUpiPayload,
+  getUpiQrCodeUrl,
+  getUpiDeepLinks,
+} from "@/lib/payments/upi";
 
 const CATEGORIES = [
   "Concert",
@@ -127,8 +133,6 @@ export default function CreateEventView() {
   const [feeUtrInput, setFeeUtrInput] = useState("");
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
-
-  const ADMIN_UPI_ID = "crewhub.admin@okaxis";
 
   // 1. Event Title & Description
   const [title, setTitle] = useState("");
@@ -1164,7 +1168,7 @@ export default function CreateEventView() {
       {showPaymentModal && (() => {
         const publishPayload = generateUpiPayload({
           payeeUpi: ADMIN_UPI_ID,
-          payeeName: "CrewHub Technologies",
+          payeeName: ADMIN_PAYEE_NAME,
           amount: totalBudget,
           transactionNote: `EventPay ${title.slice(0, 18)}`,
         });
@@ -1212,7 +1216,7 @@ export default function CreateEventView() {
               {/* Admin UPI Details Card */}
               <div style={{ background: "#eef6fc", border: "1.5px dashed #b9d9ff", borderRadius: "14px", padding: "12px 14px", marginBottom: "14px" }}>
                 <div style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", color: "#1a73e8", marginBottom: "6px" }}>
-                  CrewHub Admin UPI ID
+                  CrewHub Admin UPI ID (Receiver)
                 </div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", padding: "8px 12px", borderRadius: "8px", border: "1px solid #d2e3fc" }}>
                   <code style={{ fontSize: "14px", fontWeight: 600, color: "#111" }}>{ADMIN_UPI_ID}</code>
@@ -1230,6 +1234,11 @@ export default function CreateEventView() {
                     {copiedUpi ? "Copied!" : "Copy UPI ID"}
                   </button>
                 </div>
+                {profile?.upi && (
+                  <div style={{ fontSize: "12px", color: "#334155", marginTop: "8px" }}>
+                    Your Organizer UPI ID: <code style={{ fontWeight: 600 }}>{profile.upi}</code>
+                  </div>
+                )}
               </div>
 
               {paymentError && (

@@ -1503,6 +1503,11 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                                   <div style={{ fontSize: "12px", color: "var(--muted)" }}>
                                     {o.phone} · {o.email}
                                   </div>
+                                  {o.upi && (
+                                    <div style={{ fontSize: "11.5px", color: "#334155", marginTop: "2px" }}>
+                                      UPI: <code style={{ fontWeight: 600 }}>{o.upi}</code>
+                                    </div>
+                                  )}
                                   {(o.website || o.instagram || o.facebook || o.linkedin || o.otherSocial) && (
                                     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px", fontSize: "11px" }}>
                                       {o.website && <a href={o.website} target="_blank" rel="noopener noreferrer" style={{ color: "var(--blue)", fontWeight: 600 }}>Website</a>}

@@ -35,6 +35,7 @@ export default function ProfileView() {
   const [name, setName] = useState(profile.name || "");
   const [orgName, setOrgName] = useState(profile.orgName || "");
   const [phone, setPhone] = useState(profile.phone || "");
+  const [upi, setUpi] = useState(profile.upi || "");
   const [description, setDescription] = useState(profile.description || "");
   const [logoUrl, setLogoUrl] = useState(profile.logoUrl || "");
   const [website, setWebsite] = useState(profile.website || "");
@@ -52,6 +53,7 @@ export default function ProfileView() {
     setName(profile.name || "");
     setOrgName(profile.orgName || "");
     setPhone(profile.phone || "");
+    setUpi(profile.upi || "");
     setDescription(profile.description || "");
     setLogoUrl(profile.logoUrl || "");
     setWebsite(profile.website || "");
@@ -128,6 +130,9 @@ export default function ProfileView() {
     if (phone.trim() && !/^[6-9]\d{9}$/.test(phone.trim())) {
       nextErrs.phone = "Enter a valid 10-digit mobile number.";
     }
+    if (upi.trim() && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$/.test(upi.trim())) {
+      nextErrs.upi = "Enter a valid UPI ID (e.g. name@okaxis).";
+    }
     if (description.trim().length > 2500) {
       nextErrs.description = "Description must be under 2,500 characters.";
     }
@@ -140,6 +145,7 @@ export default function ProfileView() {
         name: name.trim(),
         orgName: orgName.trim(),
         phone: phone.trim(),
+        upi: upi.trim(),
         description: description.trim(),
         logoUrl: logoUrl.trim(),
         website: website.trim(),
@@ -379,6 +385,19 @@ export default function ProfileView() {
               <p className="er">{errs.phone}</p>
               <p className="sub" style={{ fontSize: "12.5px", marginTop: "-2px" }}>
                 Only CrewHub Admin sees this number to check your account. Never shown to volunteers.
+              </p>
+
+              <label htmlFor="org_upi" style={{ marginTop: "12px" }}>Organizer UPI ID</label>
+              <input
+                id="org_upi"
+                type="text"
+                placeholder="e.g. yourname@oksbi"
+                value={upi}
+                onChange={(e) => setUpi(e.target.value)}
+              />
+              <p className="er">{errs.upi}</p>
+              <p className="sub" style={{ fontSize: "12.5px", marginTop: "-2px" }}>
+                Used for paying event fees and receiving refunds if an event is cancelled.
               </p>
             </div>
           </div>

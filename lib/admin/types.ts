@@ -81,6 +81,7 @@ export interface AdminOrganizer {
   email: string;
   orgName: string;
   phone: string;
+  upi: string;
   description: string;
   logoUrl: string;
   website: string;

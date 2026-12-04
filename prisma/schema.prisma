@@ -132,6 +132,7 @@ model OrganizerProfile {
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   orgName     String
   phone       String?
+  upi         String?
   description String? @db.Text
   logoUrl     String? @db.Text
   website     String?

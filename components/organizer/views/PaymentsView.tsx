@@ -4,6 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useOrganizer } from "../OrganizerProvider";
 import EventSearchSelect from "../EventSearchSelect";
 import {
+  ADMIN_UPI_ID,
+  ADMIN_PAYEE_NAME,
   generateUpiPayload,
   getUpiQrCodeUrl,
   getUpiDeepLinks,
@@ -17,8 +19,6 @@ interface FeeModalData {
   feeAmount: number;
   totalAmount: number;
 }
-
-const ADMIN_UPI = "crewhub.admin@okaxis";
 
 export default function PaymentsView() {
   const { data, payPlatformFee } = useOrganizer();
@@ -124,8 +124,8 @@ export default function PaymentsView() {
 
   const feePayload = feeModal
     ? generateUpiPayload({
-        payeeUpi: ADMIN_UPI,
-        payeeName: "CrewHub Technologies",
+        payeeUpi: ADMIN_UPI_ID,
+        payeeName: ADMIN_PAYEE_NAME,
         amount: feeModal.totalAmount,
         transactionNote: `EventPay - ${feeModal.eventTitle.slice(0, 18)}`,
       })
@@ -578,12 +578,17 @@ export default function PaymentsView() {
               }}
             >
               <div>
-                <small style={{ color: "#64748b", fontSize: "11px" }}>CrewHub Admin UPI ID</small>
-                <div style={{ fontWeight: 600, fontSize: "13px", fontFamily: "monospace" }}>{ADMIN_UPI}</div>
+                <small style={{ color: "#64748b", fontSize: "11px" }}>CrewHub Admin UPI ID (Receiver)</small>
+                <div style={{ fontWeight: 600, fontSize: "13px", fontFamily: "monospace" }}>{ADMIN_UPI_ID}</div>
+                {data.profile.upi && (
+                  <small style={{ color: "#475569", fontSize: "11px", display: "block", marginTop: "2px" }}>
+                    Your Organizer UPI: <b>{data.profile.upi}</b>
+                  </small>
+                )}
               </div>
               <button
                 type="button"
-                onClick={() => handleCopyFeeUpi(ADMIN_UPI)}
+                onClick={() => handleCopyFeeUpi(ADMIN_UPI_ID)}
                 style={{
                   background: "#fff",
                   border: "1px solid #ccc",

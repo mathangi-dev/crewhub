@@ -47,6 +47,12 @@ const organizerProfileSchema = z.object({
     .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number")
     .optional()
     .or(z.literal("")),
+  upi: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$/, "Enter a valid UPI ID (e.g. name@okaxis)")
+    .optional()
+    .or(z.literal("")),
   description: z.string().trim().max(2500, "Description must be under 2,500 characters").optional().or(z.literal("")),
   logoUrl: z
     .string()
@@ -77,6 +83,7 @@ export const GET = handle(async () => {
     email: user.email,
     orgName: op?.orgName || user.name,
     phone: op?.phone || "",
+    upi: op?.upi || "",
     description: op?.description || "",
     logoUrl: op?.logoUrl || "",
     website: op?.website || "",
@@ -104,6 +111,7 @@ export const PATCH = handle(async (req) => {
         userId: user.id,
         orgName: input.orgName,
         phone: input.phone || null,
+        upi: input.upi || null,
         description: input.description || null,
         logoUrl: input.logoUrl || null,
         website: input.website || null,
@@ -115,6 +123,7 @@ export const PATCH = handle(async (req) => {
       update: {
         orgName: input.orgName,
         phone: input.phone || null,
+        upi: input.upi || null,
         description: input.description || null,
         logoUrl: input.logoUrl || null,
         website: input.website || null,

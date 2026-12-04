@@ -30,6 +30,7 @@ interface OrganizerContextType {
     name: string;
     orgName: string;
     phone: string;
+    upi?: string;
     description: string;
     logoUrl: string;
     website: string;
@@ -189,6 +190,7 @@ export default function OrganizerProvider({
     name: string;
     orgName: string;
     phone: string;
+    upi?: string;
     description: string;
     logoUrl: string;
     website: string;

@@ -28,6 +28,7 @@ export async function getOrganizerDashboardData(userId: string): Promise<Organiz
     email: user.email,
     orgName: op?.orgName || user.name,
     phone: op?.phone || "",
+    upi: op?.upi || "",
     description: op?.description || "",
     logoUrl: op?.logoUrl || "",
     website: op?.website || "",

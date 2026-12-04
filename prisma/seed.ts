@@ -151,6 +151,7 @@ async function main() {
         create: {
           orgName: "Stage Works & Expo Hub",
           phone: "9876500000",
+          upi: "mathangi1367@oksbi",
           description:
             "We are a Tamil Nadu-based live events and exhibition management team running concerts, art shows, food festivals, city marathons, and conferences across Chennai, Coimbatore, Erode, and Salem. Every shift includes clear reporting guidelines, on-site meals, and timely payouts via CrewHub.",
           logoUrl: "/icon-192.png",
@@ -170,6 +171,7 @@ async function main() {
       userId: org.id,
       orgName: "Stage Works & Expo Hub",
       phone: "9876500000",
+      upi: "mathangi1367@oksbi",
       description:
         "We are a Tamil Nadu-based live events and exhibition management team running concerts, art shows, food festivals, city marathons, and conferences across Chennai, Coimbatore, Erode, and Salem. Every shift includes clear reporting guidelines, on-site meals, and timely payouts via CrewHub.",
       logoUrl: "/icon-192.png",
@@ -181,6 +183,7 @@ async function main() {
     },
     update: {
       orgName: "Stage Works & Expo Hub",
+      upi: "mathangi1367@oksbi",
       description:
         "We are a Tamil Nadu-based live events and exhibition management team running concerts, art shows, food festivals, city marathons, and conferences across Chennai, Coimbatore, Erode, and Salem. Every shift includes clear reporting guidelines, on-site meals, and timely payouts via CrewHub.",
       logoUrl: "/icon-192.png",
