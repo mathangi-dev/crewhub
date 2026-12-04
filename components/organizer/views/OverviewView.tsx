@@ -167,136 +167,127 @@ export default function OverviewView() {
               const pct = ev.totalVacancies > 0 ? Math.min(100, Math.round((ev.confirmedCrew / ev.totalVacancies) * 100)) : 0;
 
               return (
-                <div key={ev.id} className="org-card" style={ev.posterUrl ? { padding: 0, overflow: "hidden" } : undefined}>
-                  {ev.posterUrl && (
-                    <div style={{ width: "100%", aspectRatio: "16 / 9", maxHeight: "170px", background: "#f0f0f8", overflow: "hidden" }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div key={ev.id} className="org-card">
+                  <div className="org-card-head">
+                    <span className="org-card-cat">{ev.category}</span>
+                    <span className={`badge-st badge-${ev.status.toLowerCase()}`}>
+                      {ev.status}
+                    </span>
+                  </div>
+
+                  <div className="org-card-title-row">
+                    {ev.posterUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={ev.posterUrl}
                         alt={ev.title}
-                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                        className="org-card-thumb"
                       />
+                    )}
+                    <h3 className="org-card-title" title={ev.title}>
+                      {ev.title}
+                    </h3>
+                  </div>
+
+                  <div className="org-card-sub" title={`${ev.venue}, ${ev.city}`}>
+                    <span className="ms">location_on</span>
+                    <span className="org-card-sub-text">
+                      {ev.venue}, {ev.city}
+                    </span>
+                  </div>
+                  <div className="org-card-sub">
+                    <span className="ms">calendar_today</span>
+                    <span className="org-card-sub-text">{startDate}</span>
+                  </div>
+
+                  <div className="org-vac-progress">
+                    <div className="org-vac-info">
+                      <span>Crew Confirmed:</span>
+                      <b>
+                        {ev.confirmedCrew} / {ev.totalVacancies} ({pct}%)
+                      </b>
                     </div>
-                  )}
-                  <div style={{ padding: ev.posterUrl ? "18px 20px 22px" : 0, display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-                    <div className="org-card-head">
-                      <span className="org-card-cat">{ev.category}</span>
-                      <span className={`badge-st badge-${ev.status.toLowerCase()}`}>
-                        {ev.status}
+                    <div className="progress-bar-bg">
+                      <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+
+                  <div className="org-card-roles">
+                    {ev.jobs.slice(0, 3).map((j) => (
+                      <span key={j.id} className="org-role-tag">
+                        {j.name} (₹{j.wage})
                       </span>
-                    </div>
+                    ))}
+                    {ev.jobs.length > 3 && (
+                      <span className="org-role-tag">+{ev.jobs.length - 3} more</span>
+                    )}
+                  </div>
 
-                    <h3 className="org-card-title">{ev.title}</h3>
-                    <div className="org-card-sub">
-                      <span className="ms">location_on</span> {ev.venue}, {ev.city}
-                    </div>
-                    <div className="org-card-sub">
-                      <span className="ms">calendar_today</span> {startDate}
-                    </div>
-
-                    <div className="org-vac-progress">
-                      <div className="org-vac-info">
-                        <span>Crew Confirmed:</span>
-                        <b>{ev.confirmedCrew} / {ev.totalVacancies} ({pct}%)</b>
-                      </div>
-                      <div className="progress-bar-bg">
-                        <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-
-                    <div className="org-card-roles">
-                      {ev.jobs.map((j) => (
-                        <span key={j.id} className="org-role-tag">
-                          {j.name} (₹{j.wage})
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="org-card-actions">
-                      {ev.status === "PUBLISHED" ? (
-                        <>
-                          <button
-                            type="button"
-                            className="org-card-btn primary span-2"
-                            onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
-                            title="Manage confirmed crew & applicants"
-                          >
-                            <span className="org-card-btn-inner">
-                              <span className="ms">group</span>
-                              <span>Manage Crew</span>
-                            </span>
-                            <span className="org-card-btn-badge">
-                              {ev.totalApplicants} {ev.totalApplicants === 1 ? "Applicant" : "Applicants"}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            className="org-card-btn secondary"
-                            onClick={() => router.push(`/organizer?tab=attendance&eventId=${ev.id}`)}
-                            title="Mark attendance check-in & check-out"
-                          >
-                            <span className="ms">fact_check</span>
-                            <span>Attendance</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="org-card-btn secondary"
-                            onClick={() => router.push(`/organizer?tab=payments&eventId=${ev.id}`)}
-                            title="Worker wage settlements & platform fees"
-                          >
-                            <span className="ms">payments</span>
-                            <span>Payments</span>
-                          </button>
-                        </>
-                      ) : ev.status === "DRAFT" ? (
-                        <>
-                          <button
-                            type="button"
-                            className="org-card-btn secondary"
-                            onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
-                          >
-                            <span className="ms">group</span>
-                            <span>Crew ({ev.totalApplicants})</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="org-card-btn accent"
-                            onClick={() => handlePublishDraft(ev)}
-                          >
-                            <span className="ms">rocket_launch</span>
-                            <span>Publish</span>
-                          </button>
-                        </>
-                      ) : ev.status === "COMPLETED" ? (
-                        <>
-                          <button
-                            type="button"
-                            className="org-card-btn secondary"
-                            onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
-                          >
-                            <span className="ms">group</span>
-                            <span>Crew ({ev.totalApplicants})</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="org-card-btn primary"
-                            onClick={() => router.push(`/organizer?tab=payments&eventId=${ev.id}`)}
-                          >
-                            <span className="ms">payments</span>
-                            <span>Payments</span>
-                          </button>
-                        </>
-                      ) : (
+                  <div className="org-card-actions">
+                    {ev.status === "PUBLISHED" || ev.status === "COMPLETED" ? (
+                      <>
                         <button
                           type="button"
-                          className="org-card-btn secondary span-2"
+                          className="org-card-btn primary span-2"
+                          onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
+                          title="Manage confirmed crew & applicants"
+                        >
+                          <span className="org-card-btn-inner">
+                            <span className="ms">group</span>
+                            <span>Manage Crew</span>
+                          </span>
+                          <span className="org-card-btn-badge">
+                            {ev.totalApplicants} {ev.totalApplicants === 1 ? "Applicant" : "Applicants"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="org-card-btn secondary"
+                          onClick={() => router.push(`/organizer?tab=attendance&eventId=${ev.id}`)}
+                          title="Mark attendance check-in & check-out"
+                        >
+                          <span className="ms">fact_check</span>
+                          <span>Attendance</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="org-card-btn secondary"
+                          onClick={() => router.push(`/organizer?tab=payments&eventId=${ev.id}`)}
+                          title="Worker wage settlements & platform fees"
+                        >
+                          <span className="ms">payments</span>
+                          <span>Payments</span>
+                        </button>
+                      </>
+                    ) : ev.status === "DRAFT" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="org-card-btn secondary"
                           onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
                         >
                           <span className="ms">group</span>
-                          <span>View Crew ({ev.totalApplicants})</span>
+                          <span>Crew ({ev.totalApplicants})</span>
                         </button>
-                      )}
-                    </div>
+                        <button
+                          type="button"
+                          className="org-card-btn accent"
+                          onClick={() => handlePublishDraft(ev)}
+                        >
+                          <span className="ms">rocket_launch</span>
+                          <span>Publish</span>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="org-card-btn secondary span-2"
+                        onClick={() => router.push(`/organizer?tab=crew&eventId=${ev.id}`)}
+                      >
+                        <span className="ms">group</span>
+                        <span>View Crew ({ev.totalApplicants})</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               );

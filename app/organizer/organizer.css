@@ -178,19 +178,18 @@
 .org-events-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  grid-auto-rows: 1fr;
   gap: 20px;
   margin-top: 16px;
+  align-items: stretch;
 }
 
 .org-card {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 22px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  min-height: 380px;
   height: 100%;
   box-sizing: border-box;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -205,7 +204,25 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+}
+
+.org-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  margin-bottom: 8px;
+}
+
+.org-card-thumb {
+  width: 48px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: #f4f4fa;
+  flex-shrink: 0;
 }
 
 .org-card-cat {
@@ -220,11 +237,14 @@
 }
 
 .org-card-title {
-  font-size: 18px;
+  font-size: 17.5px;
   font-weight: 700;
-  margin: 0 0 8px;
+  margin: 0;
   color: #111;
   letter-spacing: -0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .org-card-sub {
@@ -234,18 +254,26 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
+  min-width: 0;
+}
+
+.org-card-sub-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .org-card-sub .ms {
   font-size: 16px;
   color: #888;
+  flex-shrink: 0;
 }
 
 /* Vacancy Progress */
 .org-vac-progress {
-  margin: 16px 0 12px;
+  margin: 12px 0 10px;
   background: #f7f7fc;
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: 12px;
 }
 
@@ -276,8 +304,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 16px;
-  min-height: 52px;
+  margin-bottom: 14px;
   align-content: flex-start;
 }
 
