@@ -26,6 +26,12 @@ interface OrganizerContextType {
   updateAttendance: (applicationId: string, status: string, note?: string) => Promise<void>;
   recordPayment: (paymentId: string, upiReference: string) => Promise<void>;
   payPlatformFee: (feeId: string, receiptRef: string) => Promise<void>;
+  updateProfile: (input: {
+    name: string;
+    orgName: string;
+    phone: string;
+    description: string;
+  }) => Promise<void>;
   toast: (msg: string) => void;
   ask: (opts: AskOpts) => void;
   activeDialog: AskOpts | null;
@@ -173,6 +179,27 @@ export default function OrganizerProvider({
     }
   };
 
+  const updateProfile = async (input: {
+    name: string;
+    orgName: string;
+    phone: string;
+    description: string;
+  }) => {
+    const res = await fetch("/api/organizer/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const result = await res.json().catch(() => null);
+    if (!res.ok) {
+      const msg = result?.error?.message || result?.error || "Failed to save organizer profile";
+      toast(msg);
+      throw new Error(msg);
+    }
+    toast("Organizer profile saved!");
+    await refresh();
+  };
+
   return (
     <OrganizerContext.Provider
       value={{
@@ -185,6 +212,7 @@ export default function OrganizerProvider({
         updateAttendance,
         recordPayment,
         payPlatformFee,
+        updateProfile,
         toast,
         ask,
         activeDialog,

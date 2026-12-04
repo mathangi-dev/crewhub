@@ -92,6 +92,15 @@ export default function OrganizerShell({ children }: { children: React.ReactNode
                 >
                   <span className="ms">add_box</span>Create New Event
                 </button>
+                <button
+                  className="mi"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    router.push("/organizer?tab=profile");
+                  }}
+                >
+                  <span className="ms">person</span>Organizer Profile
+                </button>
                 <Link
                   className="mi"
                   href="/organizer/password"

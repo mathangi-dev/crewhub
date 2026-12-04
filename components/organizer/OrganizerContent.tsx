@@ -5,6 +5,7 @@ import CreateEventView from "./views/CreateEventView";
 import CrewView from "./views/CrewView";
 import AttendanceView from "./views/AttendanceView";
 import PaymentsView from "./views/PaymentsView";
+import ProfileView from "./views/ProfileView";
 
 export default function OrganizerContent() {
   const searchParams = useSearchParams();
@@ -19,6 +20,8 @@ export default function OrganizerContent() {
       return <AttendanceView />;
     case "payments":
       return <PaymentsView />;
+    case "profile":
+      return <ProfileView />;
     case "overview":
     default:
       return <OverviewView />;
