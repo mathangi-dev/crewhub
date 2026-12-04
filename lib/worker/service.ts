@@ -72,6 +72,18 @@ export function formatEvent(e: any): Ev {
     desc: e.description,
     jobs,
     posterUrl: e.posterUrl || null,
+    orgProfile: e.organizer?.organizerProfile
+      ? {
+          logoUrl: e.organizer.organizerProfile.logoUrl || null,
+          website: e.organizer.organizerProfile.website || null,
+          instagram: e.organizer.organizerProfile.instagram || null,
+          facebook: e.organizer.organizerProfile.facebook || null,
+          linkedin: e.organizer.organizerProfile.linkedin || null,
+          otherSocial: e.organizer.organizerProfile.otherSocial || null,
+          description: e.organizer.organizerProfile.description || null,
+          verified: Boolean(e.organizer.organizerProfile.verified),
+        }
+      : null,
   };
 }
 

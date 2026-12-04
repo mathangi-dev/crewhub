@@ -4,6 +4,16 @@ export type Ev = {
   n: string; c: string; v: string; city: string; d: string; t: string; i: string; tags: string[]; b: string;
   org: string; time: string; rep: string; dl: string; desc: string; jobs: Job[];
   posterUrl?: string | null;
+  orgProfile?: {
+    logoUrl?: string | null;
+    website?: string | null;
+    instagram?: string | null;
+    facebook?: string | null;
+    linkedin?: string | null;
+    otherSocial?: string | null;
+    description?: string | null;
+    verified?: boolean;
+  } | null;
 };
 export type AppStatus = "Pending" | "Confirmed" | "Waitlisted" | "Rejected" | "Cancelled";
 export type WorkerAttendance = {

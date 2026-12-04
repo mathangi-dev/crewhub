@@ -4,16 +4,65 @@ import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+function normalizeWebUrl(raw: string, platformHost?: string): string {
+  const val = raw.trim();
+  if (!val) return "";
+  if (val.startsWith("@") && platformHost) {
+    return `https://${platformHost}/${val.slice(1).replace(/^\/+/, "")}`;
+  }
+  if (/^https?:\/\//i.test(val)) return val;
+  if (val.includes(".") && !val.includes(" ")) {
+    return `https://${val}`;
+  }
+  if (platformHost && !val.includes(" ")) {
+    return `https://${platformHost}/${val.replace(/^\/+/, "")}`;
+  }
+  return val;
+}
+
+const optionalWebUrl = (label: string, platformHost?: string) =>
+  z
+    .string()
+    .trim()
+    .max(300, `${label} link is too long`)
+    .transform((v) => normalizeWebUrl(v, platformHost))
+    .refine((v) => {
+      if (!v) return true;
+      try {
+        const u = new URL(v);
+        return u.protocol === "http:" || u.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, `Enter a valid ${label} web address`)
+    .optional()
+    .or(z.literal(""));
+
 const organizerProfileSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name (at least 2 characters)").max(80),
-  orgName: z.string().trim().min(2, "Enter your organization name (at least 2 characters)").max(120),
+  name: z.string().trim().min(2, "Enter your full name (at least 2 letters)").max(80),
+  orgName: z.string().trim().min(2, "Enter your company or team name (at least 2 letters)").max(120),
   phone: z
     .string()
     .trim()
     .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number")
     .optional()
     .or(z.literal("")),
-  description: z.string().trim().max(1000).optional().or(z.literal("")),
+  description: z.string().trim().max(2500, "Description must be under 2,500 characters").optional().or(z.literal("")),
+  logoUrl: z
+    .string()
+    .trim()
+    .max(2_500_000, "Logo image is too large")
+    .refine(
+      (v) => !v || v.startsWith("/uploads/") || /^https?:\/\//i.test(v) || v.startsWith("data:image/"),
+      "Upload a valid image for your company logo"
+    )
+    .optional()
+    .or(z.literal("")),
+  website: optionalWebUrl("website"),
+  instagram: optionalWebUrl("Instagram", "instagram.com"),
+  facebook: optionalWebUrl("Facebook", "facebook.com"),
+  linkedin: optionalWebUrl("LinkedIn", "linkedin.com/company"),
+  otherSocial: optionalWebUrl("social"),
 });
 
 export const GET = handle(async () => {
@@ -29,6 +78,12 @@ export const GET = handle(async () => {
     orgName: op?.orgName || user.name,
     phone: op?.phone || "",
     description: op?.description || "",
+    logoUrl: op?.logoUrl || "",
+    website: op?.website || "",
+    instagram: op?.instagram || "",
+    facebook: op?.facebook || "",
+    linkedin: op?.linkedin || "",
+    otherSocial: op?.otherSocial || "",
     verified: op?.verified ?? false,
     hasProfile: Boolean(op),
   });
@@ -50,11 +105,23 @@ export const PATCH = handle(async (req) => {
         orgName: input.orgName,
         phone: input.phone || null,
         description: input.description || null,
+        logoUrl: input.logoUrl || null,
+        website: input.website || null,
+        instagram: input.instagram || null,
+        facebook: input.facebook || null,
+        linkedin: input.linkedin || null,
+        otherSocial: input.otherSocial || null,
       },
       update: {
         orgName: input.orgName,
         phone: input.phone || null,
         description: input.description || null,
+        logoUrl: input.logoUrl || null,
+        website: input.website || null,
+        instagram: input.instagram || null,
+        facebook: input.facebook || null,
+        linkedin: input.linkedin || null,
+        otherSocial: input.otherSocial || null,
       },
     }),
   ]);

@@ -82,6 +82,12 @@ export interface AdminOrganizer {
   orgName: string;
   phone: string;
   description: string;
+  logoUrl: string;
+  website: string;
+  instagram: string;
+  facebook: string;
+  linkedin: string;
+  otherSocial: string;
   verified: boolean;
   eventsCount: number;
   totalFeesOwed: number;

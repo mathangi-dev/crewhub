@@ -1460,9 +1460,59 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                         {filteredOrganizers.map((o) => (
                           <tr key={o.id}>
                             <td>
-                              <b>{o.orgName}</b>
-                              <div style={{ fontSize: "12px", color: "var(--muted)" }}>
-                                {o.phone} · {o.email}
+                              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                {o.logoUrl ? (
+                                  <img
+                                    src={o.logoUrl}
+                                    alt={o.orgName}
+                                    style={{
+                                      width: "38px",
+                                      height: "32px",
+                                      borderRadius: "8px",
+                                      objectFit: "cover",
+                                      border: "1px solid var(--line)",
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                ) : (
+                                  <div
+                                    style={{
+                                      width: "38px",
+                                      height: "32px",
+                                      borderRadius: "8px",
+                                      background: "#111",
+                                      color: "#fff",
+                                      display: "grid",
+                                      placeItems: "center",
+                                      fontSize: "11px",
+                                      fontWeight: 700,
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    {o.orgName
+                                      .split(/\s+/)
+                                      .filter(Boolean)
+                                      .map((w) => w[0])
+                                      .join("")
+                                      .slice(0, 2)
+                                      .toUpperCase() || "OR"}
+                                  </div>
+                                )}
+                                <div>
+                                  <b>{o.orgName}</b>
+                                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>
+                                    {o.phone} · {o.email}
+                                  </div>
+                                  {(o.website || o.instagram || o.facebook || o.linkedin || o.otherSocial) && (
+                                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px", fontSize: "11px" }}>
+                                      {o.website && <a href={o.website} target="_blank" rel="noopener noreferrer" style={{ color: "var(--blue)", fontWeight: 600 }}>Website</a>}
+                                      {o.instagram && <a href={o.instagram} target="_blank" rel="noopener noreferrer" style={{ color: "#c026d3", fontWeight: 600 }}>Instagram</a>}
+                                      {o.facebook && <a href={o.facebook} target="_blank" rel="noopener noreferrer" style={{ color: "#1d4ed8", fontWeight: 600 }}>Facebook</a>}
+                                      {o.linkedin && <a href={o.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: "#0369a1", fontWeight: 600 }}>LinkedIn</a>}
+                                      {o.otherSocial && <a href={o.otherSocial} target="_blank" rel="noopener noreferrer" style={{ color: "#334155", fontWeight: 600 }}>Other</a>}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </td>
                             <td>{o.name}</td>

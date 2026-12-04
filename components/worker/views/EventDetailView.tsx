@@ -191,6 +191,93 @@ export default function EventDetailView({ id }: { id: string }) {
                 </div>
               </div>
 
+              <div style={{ display: "flex", gap: "12px", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", background: "#f8fafc", border: "1px solid var(--line)", borderRadius: "12px", padding: "14px 16px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+                  {e.orgProfile?.logoUrl ? (
+                    <img
+                      src={e.orgProfile.logoUrl}
+                      alt={e.org}
+                      style={{
+                        width: "54px",
+                        height: "44px",
+                        borderRadius: "10px",
+                        objectFit: "cover",
+                        border: "1px solid var(--line)",
+                        background: "#fff",
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: "54px",
+                        height: "44px",
+                        borderRadius: "10px",
+                        background: "#111",
+                        color: "#fff",
+                        display: "grid",
+                        placeItems: "center",
+                        fontWeight: 700,
+                        fontSize: "15px",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {e.org
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .map((w) => w[0])
+                        .join("")
+                        .slice(0, 2)
+                        .toUpperCase() || "OR"}
+                    </div>
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                      <b style={{ fontSize: "14.5px", color: "#111" }}>{e.org}</b>
+                      {e.orgProfile?.verified && (
+                        <span className="badge-verified" style={{ fontSize: "11px" }}>
+                          <span className="ms" style={{ fontSize: "13px" }}>verified</span> Checked Organizer
+                        </span>
+                      )}
+                    </div>
+                    {e.orgProfile?.description && (
+                      <p style={{ margin: "4px 0 0", fontSize: "12.5px", color: "var(--muted)", lineHeight: 1.45 }}>
+                        {e.orgProfile.description}
+                      </p>
+                    )}
+                    {(e.orgProfile?.website || e.orgProfile?.instagram || e.orgProfile?.facebook || e.orgProfile?.linkedin || e.orgProfile?.otherSocial) && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>
+                        {e.orgProfile?.website && (
+                          <a href={e.orgProfile.website} target="_blank" rel="noopener noreferrer" style={{ fontSize: "12px", fontWeight: 600, color: "var(--blue)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                            <span className="ms" style={{ fontSize: "14px" }}>language</span> Website
+                          </a>
+                        )}
+                        {e.orgProfile?.instagram && (
+                          <a href={e.orgProfile.instagram} target="_blank" rel="noopener noreferrer" style={{ fontSize: "12px", fontWeight: 600, color: "#c026d3", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                            <span className="ms" style={{ fontSize: "14px" }}>photo_camera</span> Instagram
+                          </a>
+                        )}
+                        {e.orgProfile?.facebook && (
+                          <a href={e.orgProfile.facebook} target="_blank" rel="noopener noreferrer" style={{ fontSize: "12px", fontWeight: 600, color: "#1d4ed8", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                            <span className="ms" style={{ fontSize: "14px" }}>thumb_up</span> Facebook
+                          </a>
+                        )}
+                        {e.orgProfile?.linkedin && (
+                          <a href={e.orgProfile.linkedin} target="_blank" rel="noopener noreferrer" style={{ fontSize: "12px", fontWeight: 600, color: "#0369a1", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                            <span className="ms" style={{ fontSize: "14px" }}>work</span> LinkedIn
+                          </a>
+                        )}
+                        {e.orgProfile?.otherSocial && (
+                          <a href={e.orgProfile.otherSocial} target="_blank" rel="noopener noreferrer" style={{ fontSize: "12px", fontWeight: 600, color: "#334155", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                            <span className="ms" style={{ fontSize: "14px" }}>link</span> Social
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Coordinator / On-Site Assistance Card */}
               {(coordinator || note) ? (
                 <div style={{ background: "#eef4ff", border: "1px solid #c7d9fe", borderRadius: "14px", padding: "16px" }}>

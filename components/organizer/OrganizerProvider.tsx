@@ -31,6 +31,12 @@ interface OrganizerContextType {
     orgName: string;
     phone: string;
     description: string;
+    logoUrl: string;
+    website: string;
+    instagram: string;
+    facebook: string;
+    linkedin: string;
+    otherSocial: string;
   }) => Promise<void>;
   toast: (msg: string) => void;
   ask: (opts: AskOpts) => void;
@@ -184,6 +190,12 @@ export default function OrganizerProvider({
     orgName: string;
     phone: string;
     description: string;
+    logoUrl: string;
+    website: string;
+    instagram: string;
+    facebook: string;
+    linkedin: string;
+    otherSocial: string;
   }) => {
     const res = await fetch("/api/organizer/profile", {
       method: "PATCH",

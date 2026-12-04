@@ -29,6 +29,12 @@ export async function getOrganizerDashboardData(userId: string): Promise<Organiz
     orgName: op?.orgName || user.name,
     phone: op?.phone || "",
     description: op?.description || "",
+    logoUrl: op?.logoUrl || "",
+    website: op?.website || "",
+    instagram: op?.instagram || "",
+    facebook: op?.facebook || "",
+    linkedin: op?.linkedin || "",
+    otherSocial: op?.otherSocial || "",
     verified: op?.verified ?? false,
   };
 

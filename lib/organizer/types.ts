@@ -5,6 +5,12 @@ export interface OrganizerProfileData {
   orgName: string;
   phone: string;
   description: string;
+  logoUrl: string;
+  website: string;
+  instagram: string;
+  facebook: string;
+  linkedin: string;
+  otherSocial: string;
   verified: boolean;
 }
 

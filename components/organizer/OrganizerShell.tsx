@@ -60,19 +60,48 @@ export default function OrganizerShell({ children }: { children: React.ReactNode
               id="org-avb"
               aria-label="Organizer profile menu"
               onClick={() => setProfileOpen(!profileOpen)}
+              style={data.profile.logoUrl ? { padding: 0, overflow: "hidden", background: "#fff", border: "1px solid var(--line)" } : undefined}
             >
-              {initials}
+              {data.profile.logoUrl ? (
+                <img
+                  src={data.profile.logoUrl}
+                  alt={data.profile.orgName || "Company logo"}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                />
+              ) : (
+                initials
+              )}
             </button>
             {profileOpen && (
-              <div className="dd sm" style={{ minWidth: "220px" }}>
-                <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)" }}>
-                  <div style={{ fontWeight: 700, fontSize: "15px" }}>{data.profile.orgName}</div>
-                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>{data.profile.email}</div>
-                  {data.profile.verified && (
-                    <span className="badge-verified" style={{ marginTop: "4px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                      <span className="ms" style={{ fontSize: "14px" }}>verified</span> Verified Organizer
-                    </span>
+              <div className="dd sm" style={{ minWidth: "235px" }}>
+                <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", gap: "10px" }}>
+                  {data.profile.logoUrl && (
+                    <img
+                      src={data.profile.logoUrl}
+                      alt={data.profile.orgName || "Company logo"}
+                      style={{
+                        width: "38px",
+                        height: "38px",
+                        borderRadius: "8px",
+                        objectFit: "cover",
+                        border: "1px solid var(--line)",
+                        flexShrink: 0,
+                      }}
+                    />
                   )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: "15px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {data.profile.orgName}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {data.profile.email}
+                    </div>
+                    {data.profile.verified && (
+                      <span className="badge-verified" style={{ marginTop: "4px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <span className="ms" style={{ fontSize: "14px" }}>verified</span> Checked Organizer
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <button
                   className="mi"

@@ -133,6 +133,12 @@ model OrganizerProfile {
   orgName     String
   phone       String?
   description String? @db.Text
+  logoUrl     String? @db.Text
+  website     String?
+  instagram   String?
+  facebook    String?
+  linkedin    String?
+  otherSocial String?
   verified    Boolean @default(false)
 }
 
