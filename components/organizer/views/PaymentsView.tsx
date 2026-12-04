@@ -2,6 +2,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useOrganizer } from "../OrganizerProvider";
+import EventSearchSelect from "../EventSearchSelect";
 import {
   generateUpiPayload,
   getUpiQrCodeUrl,
@@ -29,7 +30,6 @@ export default function PaymentsView() {
     if (initialEventId && initialEventId !== "ALL") return initialEventId;
     return "ALL";
   });
-  const [eventSearch, setEventSearch] = useState("");
   const [volunteerSearch, setVolunteerSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
@@ -48,17 +48,6 @@ export default function PaymentsView() {
 
   const { applicants, events } = data;
   const workerPayments = applicants.filter((a) => a.status === "CONFIRMED");
-
-  const filteredEventPills = useMemo(() => {
-    if (!eventSearch.trim()) return events;
-    const q = eventSearch.trim().toLowerCase();
-    return events.filter(
-      (e) =>
-        e.title.toLowerCase().includes(q) ||
-        (e.city && e.city.toLowerCase().includes(q)) ||
-        (e.venue && e.venue.toLowerCase().includes(q))
-    );
-  }, [events, eventSearch]);
 
   const filteredWorkerPayments = useMemo(() => {
     return workerPayments.filter((w) => {
@@ -92,16 +81,9 @@ export default function PaymentsView() {
     return events.filter((e) => {
       if (!e.platformFee) return false;
       if (selectedEventId !== "ALL" && e.id !== selectedEventId) return false;
-      if (eventSearch.trim()) {
-        const q = eventSearch.trim().toLowerCase();
-        return (
-          e.title.toLowerCase().includes(q) ||
-          (e.city && e.city.toLowerCase().includes(q))
-        );
-      }
       return true;
     });
-  }, [events, selectedEventId, eventSearch]);
+  }, [events, selectedEventId]);
 
   const totalPaidToCrewHub = filteredPlatformEvents
     .filter((e) => e.platformFee?.status === "PAID")
@@ -207,62 +189,23 @@ export default function PaymentsView() {
         </div>
       </div>
 
-      {/* Capsule Style Event Selector */}
-      <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
-        <div className="capsule-filter-label">
-          <span className="ms">calendar_month</span> Select Event:
-        </div>
-        <div className="capsule-pills-scroll">
-          <button
-            type="button"
-            className={`capsule-pill ${selectedEventId === "ALL" ? "active" : ""}`}
-            onClick={() => setSelectedEventId("ALL")}
-          >
-            All Events ({events.length})
-          </button>
-          {filteredEventPills.map((e) => {
-            const confirmedInEvent = applicants.filter(
-              (a) => a.eventId === e.id && a.status === "CONFIRMED"
-            ).length;
-            return (
-              <button
-                key={e.id}
-                type="button"
-                className={`capsule-pill ${selectedEventId === e.id ? "active" : ""}`}
-                onClick={() => setSelectedEventId(e.id)}
-              >
-                {e.title}
-                <span className="capsule-mini-badge">{confirmedInEvent}/{e.totalVacancies}</span>
-              </button>
-            );
-          })}
-          {filteredEventPills.length === 0 && (
-            <span style={{ fontSize: "12px", color: "var(--muted)", padding: "4px 8px", whiteSpace: "nowrap" }}>
-              No events matching &ldquo;{eventSearch}&rdquo;
-            </span>
-          )}
-        </div>
-        <div className="capsule-search-box">
-          <span className="ms capsule-search-icon">search</span>
-          <input
-            type="search"
-            className="capsule-search-input"
-            placeholder="Search event by name or city..."
-            value={eventSearch}
-            onChange={(e) => setEventSearch(e.target.value)}
-          />
-          {eventSearch && (
-            <button
-              type="button"
-              className="capsule-search-clear"
-              onClick={() => setEventSearch("")}
-              title="Clear event search"
-            >
-              <span className="ms" style={{ fontSize: "14px" }}>close</span>
-            </button>
-          )}
-        </div>
-      </div>
+      {/* Searchable Event Select */}
+      <EventSearchSelect
+        events={events.map((e) => {
+          const confirmedInEvent = applicants.filter(
+            (a) => a.eventId === e.id && a.status === "CONFIRMED"
+          ).length;
+          return {
+            id: e.id,
+            title: e.title,
+            city: e.city,
+            venue: e.venue,
+            badgeText: `${confirmedInEvent}/${e.totalVacancies} crew`,
+          };
+        })}
+        selectedEventId={selectedEventId}
+        onSelect={setSelectedEventId}
+      />
 
       {subTab === "FUNDING" ? (
         <>

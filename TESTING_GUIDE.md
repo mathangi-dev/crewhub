@@ -19,7 +19,7 @@
 5. **Reliability & Discipline Rules**:
    - **Volunteers**: 3 cancellations trigger a warning alert; 5 cancellations trigger **automatic account pause**.
 6. **Backup Helpers**: Every event role can include backup helpers. Backup helpers are paid only if they actually work at the event.
-7. **Event Filter Pills**: Organizers and Admins can filter crew, saved payments, and volunteer pay records by individual event.
+7. **Searchable Event Select**: Organizers and Admins can type in the event search bar and choose matching events directly from the dropdown options.
 8. **Mobile & Device Friendly**: Clean layout works smoothly on phones down to 320px width.
 
 ---
@@ -145,7 +145,7 @@ flowchart TD
 | Test ID | Test Scenario | Steps to Execute | Expected Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- |
 | **TC-ORG-10** | Event Saved Payments Tab | 1. Go to `/organizer?tab=payments`<br/>2. Inspect `Event Saved Payments` tab | Lists Volunteer Pay (Saved), 10% CrewHub Fee, Total Paid, and UTR Reference per event. | [ ] |
-| **TC-ORG-11** | Volunteer Pay Status Sub-Tab | 1. Click `Volunteer Pay Status` sub-tab<br/>2. Filter by event pills | Shows read-only payment tracking (`Waiting for Admin` / `Sent by Admin` / `Paid`) with NO volunteer UPI or direct pay buttons. | [ ] |
+| **TC-ORG-11** | Volunteer Pay Status Sub-Tab | 1. Click `Volunteer Pay Status` sub-tab<br/>2. Type in the Select Event search bar and pick an event from the dropdown options | Shows read-only payment tracking (`Waiting for Admin` / `Sent by Admin` / `Paid`) with NO volunteer UPI or direct pay buttons. | [ ] |
 
 ---
 
@@ -241,7 +241,7 @@ Before releasing or delivering the build, verify all items:
 - [ ] Personal phone numbers, emails, and UPI IDs stay hidden from Organizers.
 - [ ] Backup helper section shows clear payment rules ("paid only if working").
 - [ ] Volunteer Check-Out starts the 24-hour Admin payment timer.
-- [ ] Organizer can track saved event payments and Admin payment status by event pills.
+- [ ] Organizer can track saved event payments and Admin payment status using the searchable event select bar.
 - [ ] Admin can pay any volunteer directly via UPI QR modal under `/admin?tab=finance` -> `Pay Volunteers`.
 - [ ] Entering UTR updates payment to `Sent` (`RECORDED`), and volunteer can confirm receipt or ask for help.
 - [ ] 3 volunteer cancellations trigger a warning alert; 5 cancellations trigger auto-pause.

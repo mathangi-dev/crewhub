@@ -88,14 +88,14 @@ export default function PaymentsView() {
                               deadline.color === "red"
                                 ? "#fee2e2"
                                 : deadline.color === "amber"
-                                ? "#fef3c7"
-                                : "#dcfce7",
+                                  ? "#fef3c7"
+                                  : "#dcfce7",
                             color:
                               deadline.color === "red"
                                 ? "#b91c1c"
                                 : deadline.color === "amber"
-                                ? "#b45309"
-                                : "#15803d",
+                                  ? "#b45309"
+                                  : "#15803d",
                           }}
                         >
                           {deadline.formattedLabel}

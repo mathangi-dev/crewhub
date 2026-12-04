@@ -1,8 +1,9 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import PillNav, { type NavItem } from "@/components/worker/PillNav";
+import EventSearchSelect from "@/components/organizer/EventSearchSelect";
 import type { AdminDashboardData } from "@/lib/admin/types";
 import {
   generateUpiPayload,
@@ -77,7 +78,6 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
 
   // Filters
   const [selectedEventId, setSelectedEventId] = useState<string>("ALL");
-  const [eventSearch, setEventSearch] = useState("");
   const [attendanceStatusFilter, setAttendanceStatusFilter] = useState<string>("ALL");
   const [eventStatusFilter, setEventStatusFilter] = useState<string>("ALL");
   const [feeStatusFilter, setFeeStatusFilter] = useState<string>("ALL");
@@ -395,17 +395,6 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
     }
     return true;
   });
-
-  const filteredEventPills = useMemo(() => {
-    if (!eventSearch.trim()) return data.events;
-    const q = eventSearch.trim().toLowerCase();
-    return data.events.filter(
-      (ev) =>
-        ev.title.toLowerCase().includes(q) ||
-        Boolean(ev.city && ev.city.toLowerCase().includes(q)) ||
-        Boolean(ev.venue && ev.venue.toLowerCase().includes(q))
-    );
-  }, [data.events, eventSearch]);
 
   const filteredFees = data.platformFees.filter((f) => {
     if (feeStatusFilter !== "ALL" && f.status !== feeStatusFilter) return false;
@@ -800,41 +789,18 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
 
               {financeSubTab === "PAYOUTS" ? (
                 <>
-                  {/* Event Selector */}
-                  <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
-                    <div className="capsule-filter-label">
-                      <span className="ms">event</span> Event:
-                    </div>
-                    <div className="capsule-pills-scroll">
-                      <button
-                        type="button"
-                        className={`capsule-pill ${selectedEventId === "ALL" ? "active" : ""}`}
-                        onClick={() => setSelectedEventId("ALL")}
-                      >
-                        All Events ({data.events.length})
-                      </button>
-                      {filteredEventPills.map((ev) => (
-                        <button
-                          key={ev.id}
-                          type="button"
-                          className={`capsule-pill ${selectedEventId === ev.id ? "active" : ""}`}
-                          onClick={() => setSelectedEventId(ev.id)}
-                        >
-                          {ev.title}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="capsule-search-box">
-                      <span className="ms capsule-search-icon">search</span>
-                      <input
-                        type="search"
-                        className="capsule-search-input"
-                        placeholder="Search event..."
-                        value={eventSearch}
-                        onChange={(e) => setEventSearch(e.target.value)}
-                      />
-                    </div>
-                  </div>
+                  {/* Searchable Event Select */}
+                  <EventSearchSelect
+                    events={data.events.map((ev) => ({
+                      id: ev.id,
+                      title: ev.title,
+                      city: ev.city,
+                      venue: ev.venue,
+                      badgeText: `${ev.confirmedCrew}/${ev.totalVacancies} crew`,
+                    }))}
+                    selectedEventId={selectedEventId}
+                    onSelect={setSelectedEventId}
+                  />
 
                   {/* Payout Status Filter */}
                   <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
@@ -1151,56 +1117,18 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                 </div>
               </div>
 
-              {/* Capsule Event Selector */}
-              <div className="capsule-filter-container" style={{ marginTop: "16px" }}>
-                <div className="capsule-filter-label">
-                  <span className="ms">event</span> Select Event:
-                </div>
-                <div className="capsule-pills-scroll">
-                  <button
-                    type="button"
-                    className={`capsule-pill ${selectedEventId === "ALL" ? "active" : ""}`}
-                    onClick={() => setSelectedEventId("ALL")}
-                  >
-                    All Events ({data.events.length})
-                  </button>
-                  {filteredEventPills.map((ev) => (
-                    <button
-                      key={ev.id}
-                      type="button"
-                      className={`capsule-pill ${selectedEventId === ev.id ? "active" : ""}`}
-                      onClick={() => setSelectedEventId(ev.id)}
-                    >
-                      {ev.title} ({ev.city})
-                    </button>
-                  ))}
-                  {filteredEventPills.length === 0 && (
-                    <span style={{ fontSize: "12px", color: "var(--muted)", padding: "4px 8px", whiteSpace: "nowrap" }}>
-                      No events matching &ldquo;{eventSearch}&rdquo;
-                    </span>
-                  )}
-                </div>
-                <div className="capsule-search-box">
-                  <span className="ms capsule-search-icon">search</span>
-                  <input
-                    type="search"
-                    className="capsule-search-input"
-                    placeholder="Search event by name or city..."
-                    value={eventSearch}
-                    onChange={(e) => setEventSearch(e.target.value)}
-                  />
-                  {eventSearch && (
-                    <button
-                      type="button"
-                      className="capsule-search-clear"
-                      onClick={() => setEventSearch("")}
-                      title="Clear event search"
-                    >
-                      <span className="ms" style={{ fontSize: "14px" }}>close</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+              {/* Searchable Event Select */}
+              <EventSearchSelect
+                events={data.events.map((ev) => ({
+                  id: ev.id,
+                  title: ev.title,
+                  city: ev.city,
+                  venue: ev.venue,
+                  badgeText: `${ev.confirmedCrew}/${ev.totalVacancies} crew`,
+                }))}
+                selectedEventId={selectedEventId}
+                onSelect={setSelectedEventId}
+              />
 
               {/* Capsule Status Filter */}
               <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
