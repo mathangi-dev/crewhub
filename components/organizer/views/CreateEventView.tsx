@@ -857,7 +857,7 @@ export default function CreateEventView() {
                           shield
                         </span>
                         <strong style={{ fontSize: "14px", color: "#111", letterSpacing: "-0.2px" }}>
-                          Backup / Substitute Crew (Standby)
+                          Backup / Extra Helpers
                         </strong>
                       </div>
                       <span
@@ -887,7 +887,7 @@ export default function CreateEventView() {
                             marginBottom: "6px",
                           }}
                         >
-                          Standby Substitutes Count
+                          Backup Helpers Count
                         </label>
                         <input
                           type="number"
@@ -928,7 +928,7 @@ export default function CreateEventView() {
                           </span>
                           Payment Policy:
                         </div>
-                        Substitutes are on standby for emergencies or no-shows.
+                        Backup helpers are kept ready in case someone cancels or does not show up.
                         <strong style={{ color: "#111" }}>
                           {" "}They will only be paid if they check in and work on event day.
                         </strong>
@@ -977,7 +977,7 @@ export default function CreateEventView() {
               <h3>5. Organizer & Venue Desk Info</h3>
             </div>
             <p style={{ color: "var(--muted)", fontSize: "13px", margin: "-12px 0 16px" }}>
-              Phone & email stay private with CrewHub Admin for verification and coordination (never shared directly with volunteers to prevent off-platform bypass).
+              Your phone and email stay private with CrewHub Admin. We do not share them with volunteers, so everyone stays safe inside CrewHub.
             </p>
 
             <div className="form-row-3">
@@ -1045,8 +1045,8 @@ export default function CreateEventView() {
                 <b>{totalCrew} crew</b>
               </div>
               <div className="cost-row">
-                <span>Standby Substitutes</span>
-                <b style={{ color: "#4f46e5" }}>{totalSubstitutes} standby</b>
+                <span>Backup Helpers</span>
+                <b style={{ color: "#4f46e5" }}>{totalSubstitutes} backup</b>
               </div>
               <div className="cost-row">
                 <span>Crew Roles</span>
@@ -1073,11 +1073,11 @@ export default function CreateEventView() {
               </div>
               <div className="cost-divider" />
               <div className="cost-row total">
-                <span>Total Upfront Deposit to Publish</span>
+                <span>Total to Pay on Publish</span>
                 <span className="total-val">₹{totalBudget.toLocaleString("en-IN")}</span>
               </div>
               <p style={{ fontSize: "11.5px", color: "var(--muted)", margin: "6px 0 0", lineHeight: 1.4 }}>
-                Paid to CrewHub Escrow on publish. CrewHub Admin pays all verified volunteers directly after event check-out.
+                Paid to CrewHub when publishing. CrewHub saves this money safely and pays all volunteers after the event.
               </p>
             </div>
 
@@ -1125,16 +1125,16 @@ export default function CreateEventView() {
               </div>
               <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "6px" }}>
                 {status === "PUBLISHED"
-                  ? `Publish requires upfront payment of ₹${totalBudget.toLocaleString("en-IN")} (crew escrow + 10% platform fee).`
-                  : "Draft saves event privately for later review without immediate payment."}
+                  ? `To publish, please pay ₹${totalBudget.toLocaleString("en-IN")} (volunteer pay + 10% CrewHub fee).`
+                  : "Draft saves your event privately so you can pay and publish later."}
               </div>
             </div>
 
             <div className="cost-notice">
               <span className="ms">verified_user</span>
               <div>
-                <strong>CrewHub Escrow & Admin Payouts</strong>
-                <span>CrewHub holds crew wages safely and pays volunteers directly after check-out.</span>
+                <strong>Safe Saved Payments</strong>
+                <span>CrewHub keeps the money safe and pays every volunteer after they check out.</span>
               </div>
             </div>
 
@@ -1166,7 +1166,7 @@ export default function CreateEventView() {
           payeeUpi: ADMIN_UPI_ID,
           payeeName: "CrewHub Technologies",
           amount: totalBudget,
-          transactionNote: `Escrow+Fee ${title.slice(0, 18)}`,
+          transactionNote: `EventPay ${title.slice(0, 18)}`,
         });
         const publishQrUrl = getUpiQrCodeUrl(publishPayload, 200);
         const publishLinks = getUpiDeepLinks(publishPayload);
@@ -1175,25 +1175,25 @@ export default function CreateEventView() {
           <div className="modal-backdrop" onClick={() => setShowPaymentModal(false)}>
             <div className="modal-box" style={{ maxWidth: "520px", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                <h3 style={{ margin: 0, fontSize: "20px" }}>Event Escrow & Fee Payment</h3>
-                <span className="badge-pay badge-pay-pending">Required to Publish</span>
+                <h3 style={{ margin: 0, fontSize: "20px" }}>Pay CrewHub to Publish</h3>
+                <span className="badge-pay badge-pay-pending">Payment Needed</span>
               </div>
               <p style={{ color: "var(--muted)", fontSize: "13.5px", margin: "0 0 14px", lineHeight: 1.45 }}>
-                Pay the crew wage escrow + 10% platform fee to CrewHub Admin upfront to publish <b>{title}</b>. CrewHub Admin handles all direct volunteer UPI payouts after check-out.
+                Pay the volunteer wages + 10% CrewHub fee now to publish <b>{title}</b>. CrewHub saves this money and pays every volunteer after the event.
               </p>
 
               {/* Breakdown Box */}
               <div style={{ background: "#f7f7fc", border: "1px solid var(--line)", borderRadius: "14px", padding: "14px 16px", marginBottom: "14px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "6px" }}>
-                  <span>Primary Crew Payroll Escrow ({totalCrew} crew):</span>
+                  <span>Volunteer Pay ({totalCrew} crew):</span>
                   <b>₹{totalWages.toLocaleString("en-IN")}</b>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "6px" }}>
-                  <span>10% CrewHub Platform Fee:</span>
+                  <span>10% CrewHub Service Fee:</span>
                   <b>₹{platformFee.toLocaleString("en-IN")}</b>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "15px", fontWeight: 700, paddingTop: "8px", borderTop: "1px solid var(--line)", color: "#111" }}>
-                  <span>Total Payable to CrewHub:</span>
+                  <span>Total to Pay CrewHub:</span>
                   <span style={{ fontSize: "18px", color: "var(--blue)" }}>₹{totalBudget.toLocaleString("en-IN")}</span>
                 </div>
               </div>

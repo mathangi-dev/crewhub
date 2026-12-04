@@ -13,11 +13,11 @@ import {
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: "/admin?tab=overview", icon: "dashboard", match: (p) => p.includes("overview") || p === "/admin" },
-  { label: "Escrow & Payouts", href: "/admin?tab=finance", icon: "payments", match: (p) => p.includes("finance") || p.includes("fees") },
+  { label: "Payments", href: "/admin?tab=finance", icon: "payments", match: (p) => p.includes("finance") || p.includes("fees") },
   { label: "Live Attendance", href: "/admin?tab=attendance", icon: "how_to_reg", match: (p) => p.includes("attendance") },
-  { label: "Events Moderation", href: "/admin?tab=events", icon: "event", match: (p) => p.includes("events") },
-  { label: "User Governance", href: "/admin?tab=users", icon: "group", match: (p) => p.includes("users") },
-  { label: "Disputes & Support", href: "/admin?tab=support", icon: "support_agent", match: (p) => p.includes("support") || p.includes("disputes") },
+  { label: "Manage Events", href: "/admin?tab=events", icon: "event", match: (p) => p.includes("events") },
+  { label: "Manage Users", href: "/admin?tab=users", icon: "group", match: (p) => p.includes("users") },
+  { label: "Help & Disputes", href: "/admin?tab=support", icon: "support_agent", match: (p) => p.includes("support") || p.includes("disputes") },
 ];
 
 export default function AdminDashboard({ initialData }: { initialData: AdminDashboardData }) {
@@ -156,11 +156,11 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
     const defaultRef = `UTR-${Date.now().toString().slice(-8)}`;
     setDialogInput(defaultRef);
     setActiveDialog({
-      title: "Verify Event Escrow & Platform Fee Deposit",
-      body: `Confirm receipt of ₹${amount.toLocaleString("en-IN")} (crew wage escrow + 10% platform fee) for "${eventTitle}". Enter bank UTR / transaction reference:`,
+      title: "Confirm Event Payment",
+      body: `Confirm that organizer paid ₹${amount.toLocaleString("en-IN")} (volunteer pay + 10% CrewHub fee) for "${eventTitle}". Enter UPI / UTR reference:`,
       inputPlaceholder: "e.g. UTR-20261204-918231",
       defaultValue: defaultRef,
-      confirmText: "Mark Funded",
+      confirmText: "Mark Paid",
       onConfirm: async (val) => {
         const res = await fetch(`/api/admin/platform-fee/${feeId}`, {
           method: "POST",
@@ -168,10 +168,10 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
           body: JSON.stringify({ status: "PAID", receiptRef: val }),
         });
         if (res.ok) {
-          toast("Event escrow & fee deposit verified as PAID");
+          toast("Event payment confirmed and marked Paid");
           await refreshData();
         } else {
-          toast("Failed to update deposit status");
+          toast("Failed to update payment status");
         }
       },
     });
@@ -179,21 +179,21 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
 
   const handleWaiveFee = (feeId: string, eventTitle: string) => {
     setActiveDialog({
-      title: "Waive Platform Fee",
-      body: `Are you sure you want to waive the platform fee for "${eventTitle}"? Enter reason for waiver:`,
-      inputPlaceholder: "e.g. Community non-profit event waiver",
-      confirmText: "Waive Fee",
+      title: "Cancel Fee (Make Event Free)",
+      body: `Do you want to remove the fee for "${eventTitle}"? Write a short reason:`,
+      inputPlaceholder: "e.g. Free community event",
+      confirmText: "Remove Fee",
       onConfirm: async (val) => {
         const res = await fetch(`/api/admin/platform-fee/${feeId}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "WAIVED", receiptRef: `WAIVED: ${val}` }),
+          body: JSON.stringify({ status: "WAIVED", receiptRef: `FREE: ${val}` }),
         });
         if (res.ok) {
-          toast("Platform fee marked as WAIVED");
+          toast("Fee removed — event marked Free");
           await refreshData();
         } else {
-          toast("Failed to waive fee");
+          toast("Failed to remove fee");
         }
       },
     });
@@ -523,16 +523,16 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                   <span className="ms">dashboard</span>Dashboard Overview
                 </Link>
                 <Link className="mi" href="/admin?tab=finance" onClick={() => setProfileOpen(false)}>
-                  <span className="ms">payments</span>Platform Fees
+                  <span className="ms">payments</span>Saved Payments &amp; Payouts
                 </Link>
                 <Link className="mi" href="/admin?tab=attendance" onClick={() => setProfileOpen(false)}>
                   <span className="ms">how_to_reg</span>Live Attendance
                 </Link>
                 <Link className="mi" href="/admin?tab=events" onClick={() => setProfileOpen(false)}>
-                  <span className="ms">event</span>Events Moderation
+                  <span className="ms">event</span>Manage Events
                 </Link>
                 <Link className="mi" href="/admin?tab=users" onClick={() => setProfileOpen(false)}>
-                  <span className="ms">group</span>User Governance
+                  <span className="ms">group</span>Manage Users
                 </Link>
                 <button
                   className="mi"
@@ -561,16 +561,16 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
               {/* Executive Hero Banner */}
               <div className="hero2" style={{ marginBottom: "24px" }}>
                 <div className="top">
-                  <span className="hi">Co-Founder & Executive Command Center</span>
+                  <span className="hi">CrewHub Admin Dashboard</span>
                   <span className="badge-verified">
-                    <span className="ms" style={{ fontSize: "14px" }}>verified</span> Platform Healthy
+                    <span className="ms" style={{ fontSize: "14px" }}>verified</span> System Running Smoothly
                   </span>
                 </div>
                 <h1>
-                  Marketplace Pulse & <span className="lav">Revenue Engine</span>
+                  Payments &amp; <span className="lav">Team Overview</span>
                 </h1>
                 <p style={{ color: "#d6d6d6", margin: "0", fontSize: "15px" }}>
-                  Overseeing ₹{data.stats.totalGMV.toLocaleString("en-IN")} in gross temporary crew wages across {data.stats.totalEvents} events with 10% platform fee monetization.
+                  Managing ₹{data.stats.totalGMV.toLocaleString("en-IN")} in total volunteer pay across {data.stats.totalEvents} events (with 10% CrewHub service fee).
                 </p>
               </div>
 
@@ -580,21 +580,21 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                   <span className="ic"><span className="ms">account_balance</span></span>
                   <div>
                     <strong>₹{(data.stats.totalEscrowCollected || 0).toLocaleString("en-IN")}</strong>
-                    <small>Event Payroll Escrow Held</small>
+                    <small>Saved Event Payments</small>
                   </div>
                 </div>
                 <div className="stat s1" style={{ background: "var(--mint)" }}>
                   <span className="ic"><span className="ms">payments</span></span>
                   <div>
                     <strong>₹{data.stats.totalRevenueCollected.toLocaleString("en-IN")}</strong>
-                    <small>10% Platform Fee Collected</small>
+                    <small>10% CrewHub Fee Collected</small>
                   </div>
                 </div>
                 <div className="stat s2" style={{ background: "var(--butter)" }}>
                   <span className="ic"><span className="ms">pending_actions</span></span>
                   <div>
                     <strong>₹{(data.stats.totalVolunteerPayoutsPending || 0).toLocaleString("en-IN")}</strong>
-                    <small>Volunteer Payouts Pending ({data.stats.pendingPayoutsCount || 0})</small>
+                    <small>Volunteer Pay Waiting ({data.stats.pendingPayoutsCount || 0})</small>
                   </div>
                 </div>
                 <div className="stat s3" style={{ background: "var(--sky)" }}>
@@ -613,14 +613,14 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <span className="ms" style={{ color: "#b57c00" }}>qr_code_2</span>
-                      <h4 style={{ margin: 0, fontSize: "16px" }}>Volunteer Payout Queue</h4>
+                      <h4 style={{ margin: 0, fontSize: "16px" }}>Pay Volunteers</h4>
                     </div>
                     <span className="badge-pay badge-pay-pending">
-                      {data.stats.pendingPayoutsCount || 0} Pending
+                      {data.stats.pendingPayoutsCount || 0} Waiting
                     </span>
                   </div>
                   <p style={{ fontSize: "13px", color: "var(--muted)", margin: "10px 0 16px" }}>
-                    Organizers fund crew wages in escrow upfront. Disburse payouts directly to checked-out volunteers via UPI.
+                    Organizers pay CrewHub before the event starts. Pay volunteers directly via UPI after they check out.
                   </p>
                   <button className="btn sm" onClick={() => { setFinanceSubTab("PAYOUTS"); router.push("/admin?tab=finance"); }}>
                     Pay Volunteers ({data.stats.pendingPayoutsCount || 0})
@@ -632,17 +632,17 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <span className="ms" style={{ color: "#1a73e8" }}>verified_user</span>
-                      <h4 style={{ margin: 0, fontSize: "16px" }}>Organizer Vetting & Trust</h4>
+                      <h4 style={{ margin: 0, fontSize: "16px" }}>Check Organizers</h4>
                     </div>
                     <span className="badge-verified">
-                      {data.stats.verifiedOrganizers} / {data.stats.totalOrganizers} Verified
+                      {data.stats.verifiedOrganizers} / {data.stats.totalOrganizers} Checked
                     </span>
                   </div>
                   <p style={{ fontSize: "13px", color: "var(--muted)", margin: "10px 0 16px" }}>
-                    Protect volunteer safety by vetting event organizer credentials, GST/identity, and business records.
+                    Keep volunteers safe by checking organizer accounts and IDs before approving them.
                   </p>
                   <button className="btn sm" onClick={() => { setUserSubTab("ORGANIZERS"); router.push("/admin?tab=users"); }}>
-                    Review Organizers
+                    Check Organizers
                   </button>
                 </div>
 
@@ -658,18 +658,18 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                     </span>
                   </div>
                   <p style={{ fontSize: "13px", color: "var(--muted)", margin: "10px 0 16px" }}>
-                    Mediate volunteer wage disputes and resolve customer support tickets submitted by platform users.
+                    Help fix volunteer payment issues and reply to user support messages.
                   </p>
                   <button className="btn sm" onClick={() => router.push("/admin?tab=support")}>
-                    Open Dispute Console
+                    Open Help Center
                   </button>
                 </div>
               </div>
 
-              {/* Recent Events & Staffing Health Snapshot */}
+              {/* Recent Events Overview */}
               <div className="panel">
                 <div className="ph">
-                  <h2>Active Events & Staffing Health Snapshot</h2>
+                  <h2>Recent Events Overview</h2>
                   <button className="btn sm ghost" onClick={() => router.push("/admin?tab=events")}>
                     View All Events
                   </button>
@@ -681,8 +681,8 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                         <th>Event Title</th>
                         <th>Organizer</th>
                         <th>Location</th>
-                        <th>Staffing Progress</th>
-                        <th>Gross Wages</th>
+                        <th>Crew Filled</th>
+                        <th>Volunteer Pay Total</th>
                         <th>10% CrewHub Fee</th>
                         <th>Event Status</th>
                       </tr>
@@ -718,7 +718,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                           <td>
                             <b>₹{e.platformFeeAmount.toLocaleString("en-IN")}</b>
                             <span className={`badge-pay badge-pay-${e.platformFeeStatus.toLowerCase()}`} style={{ marginLeft: "6px" }}>
-                              {e.platformFeeStatus}
+                              {e.platformFeeStatus === "WAIVED" ? "NO FEE" : e.platformFeeStatus === "PENDING" ? "NOT PAID" : e.platformFeeStatus}
                             </span>
                           </td>
                           <td>
@@ -735,14 +735,14 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
             </div>
           )}
 
-          {/* TAB 2: ESCROW, PLATFORM FEES & VOLUNTEER PAYOUTS */}
+          {/* TAB 2: SAVED PAYMENTS & VOLUNTEER PAYOUTS */}
           {tab === "FEES" && (
             <div>
               <div className="org-crew-header">
                 <div>
-                  <h2>Escrow Funding & Volunteer Payouts</h2>
+                  <h2>Saved Payments &amp; Volunteer Payouts</h2>
                   <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
-                    Organizers fund crew payroll + 10% fee during publishing. Admin pays out all verified volunteers via UPI directly.
+                    Organizers pay volunteer wages + 10% fee when publishing an event. Admin pays all volunteers via UPI directly after check-out.
                   </p>
                 </div>
               </div>
@@ -750,25 +750,25 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
               {/* Financial Metrics Cards */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: "16px", margin: "20px 0" }}>
                 <div className="panel" style={{ padding: "18px", background: "var(--lav)" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Escrow Held (Organizer Deposits)</span>
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Saved Payments (From Organizers)</span>
                   <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
                     ₹{(data.stats.totalEscrowCollected || 0).toLocaleString("en-IN")}
                   </div>
                 </div>
                 <div className="panel" style={{ padding: "18px", background: "var(--mint)" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>10% Platform Fee Collected</span>
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>10% CrewHub Fee Collected</span>
                   <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
                     ₹{data.stats.totalRevenueCollected.toLocaleString("en-IN")}
                   </div>
                 </div>
                 <div className="panel" style={{ padding: "18px", background: "var(--butter)" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Volunteer Payouts Pending</span>
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Volunteer Pay Waiting</span>
                   <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
                     ₹{(data.stats.totalVolunteerPayoutsPending || 0).toLocaleString("en-IN")}
                   </div>
                 </div>
                 <div className="panel" style={{ padding: "18px", background: "#fff" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)" }}>Paid Out to Volunteers</span>
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)" }}>Paid to Volunteers</span>
                   <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px", color: "var(--green)" }}>
                     ₹{(data.stats.totalVolunteerPayoutsPaid || 0).toLocaleString("en-IN")}
                   </div>
@@ -786,14 +786,14 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                     className={`capsule-pill ${financeSubTab === "PAYOUTS" ? "active" : ""}`}
                     onClick={() => setFinanceSubTab("PAYOUTS")}
                   >
-                    Volunteer Payouts ({(data.workerPayouts || []).length})
+                    Pay Volunteers ({(data.workerPayouts || []).length})
                   </button>
                   <button
                     type="button"
                     className={`capsule-pill ${financeSubTab === "FEES" ? "active" : ""}`}
                     onClick={() => setFinanceSubTab("FEES")}
                   >
-                    Organizer Event Funding ({data.platformFees.length})
+                    Saved Event Payments ({data.platformFees.length})
                   </button>
                 </div>
               </div>
@@ -871,9 +871,9 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                       <table>
                         <thead>
                           <tr>
-                            <th>Volunteer & Real UPI ID</th>
-                            <th>Event & Escrow Status</th>
-                            <th>Role & Wage</th>
+                            <th>Volunteer &amp; UPI ID</th>
+                            <th>Event &amp; Pay Status</th>
+                            <th>Role &amp; Wage</th>
                             <th>Attendance</th>
                             <th>Payout Status</th>
                             <th>UTR Reference</th>
@@ -901,7 +901,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                                   <div style={{ fontSize: "12px", color: "var(--muted)" }}>{p.organizerName}</div>
                                   <div style={{ marginTop: "4px" }}>
                                     <span className={`badge-pay badge-pay-${p.escrowStatus === "NONE" ? "pending" : p.escrowStatus.toLowerCase()}`}>
-                                      {p.escrowStatus === "PAID" ? "Escrow Funded ✓" : `Escrow: ${p.escrowStatus}`}
+                                      {p.escrowStatus === "PAID" ? "Event Paid ✓" : p.escrowStatus === "WAIVED" ? "No Fee" : "Not Paid Yet"}
                                     </span>
                                   </div>
                                 </td>
@@ -1016,7 +1016,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                   {/* Capsule Filter Strip */}
                   <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
                     <div className="capsule-filter-label">
-                      <span className="ms">filter_list</span> Funding Status:
+                      <span className="ms">filter_list</span> Payment Status:
                     </div>
                     <div className="capsule-pills-scroll">
                       {["ALL", "PENDING", "PAID", "WAIVED"].map((st) => (
@@ -1025,7 +1025,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                           className={`capsule-pill ${feeStatusFilter === st ? "active" : ""}`}
                           onClick={() => setFeeStatusFilter(st)}
                         >
-                          {st === "PAID" ? "ESCROW FUNDED" : st}
+                          {st === "PAID" ? "PAID" : st === "WAIVED" ? "FREE (NO FEE)" : st === "PENDING" ? "NOT PAID" : "ALL"}
                         </button>
                       ))}
                     </div>
@@ -1041,16 +1041,16 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                     </div>
                   </div>
 
-                  {/* Organizer Event Funding Table */}
+                  {/* Organizer Saved Payments Table */}
                   <div className="panel" style={{ marginTop: "16px" }}>
                     <div className="scroll">
                       <table>
                         <thead>
                           <tr>
-                            <th>Event & Category</th>
+                            <th>Event &amp; Category</th>
                             <th>Organizer Contact</th>
-                            <th>Crew Payroll Escrow</th>
-                            <th>10% Platform Fee</th>
+                            <th>Volunteer Pay (Saved)</th>
+                            <th>10% CrewHub Fee</th>
                             <th>Total Paid by Organizer</th>
                             <th>Status</th>
                             <th>Receipt / UTR Reference</th>
@@ -1078,7 +1078,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                                 </td>
                                 <td>
                                   <span className={`badge-pay badge-pay-${f.status.toLowerCase()}`}>
-                                    {f.status === "PAID" ? "ESCROW FUNDED" : f.status}
+                                    {f.status === "PAID" ? "PAID" : f.status === "WAIVED" ? "NO FEE" : "NOT PAID"}
                                   </span>
                                 </td>
                                 <td>
@@ -1087,7 +1087,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                                       {f.receiptRef}
                                     </code>
                                   ) : (
-                                    <span style={{ color: "var(--muted)" }}>Awaiting payment</span>
+                                    <span style={{ color: "var(--muted)" }}>Waiting for payment</span>
                                   )}
                                 </td>
                                 <td>
@@ -1099,24 +1099,24 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                                           style={{ padding: "4px 10px", fontSize: "12px" }}
                                           onClick={() => handleVerifyFee(f.id, f.eventTitle, totalDeposit)}
                                         >
-                                          Verify Deposit
+                                          Mark Paid
                                         </button>
                                         <button
                                           className="btn sm ghost"
                                           style={{ padding: "4px 8px", fontSize: "12px" }}
                                           onClick={() => handleWaiveFee(f.id, f.eventTitle)}
                                         >
-                                          Waive
+                                          Make Free
                                         </button>
                                       </>
                                     )}
                                     {f.status === "PAID" && (
                                       <span style={{ color: "var(--green)", fontSize: "12px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "2px" }}>
-                                        <span className="ms" style={{ fontSize: "14px" }}>done</span> Funded
+                                        <span className="ms" style={{ fontSize: "14px" }}>done</span> Paid
                                       </span>
                                     )}
                                     {f.status === "WAIVED" && (
-                                      <span style={{ color: "var(--muted)", fontSize: "12px" }}>Waived</span>
+                                      <span style={{ color: "var(--muted)", fontSize: "12px" }}>Free (No Fee)</span>
                                     )}
                                   </div>
                                 </td>
@@ -1126,7 +1126,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                           {filteredFees.length === 0 && (
                             <tr>
                               <td colSpan={8} style={{ textAlign: "center", padding: "40px", color: "var(--muted)" }}>
-                                No funding records match the selected filter.
+                                No payment records match your search.
                               </td>
                             </tr>
                           )}
@@ -1318,14 +1318,14 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
             </div>
           )}
 
-          {/* TAB 4: EVENT MODERATION */}
+          {/* TAB 4: MANAGE EVENTS */}
           {tab === "EVENTS" && (
             <div>
               <div className="org-crew-header">
                 <div>
-                  <h2>Event Moderation & Quality Control</h2>
+                  <h2>Manage All Events</h2>
                   <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
-                    Oversee all events posted by organizers. Review details, staffing vacancies, and manage publication or safety suspensions.
+                    Check all events posted by organizers, review crew spots, or pause unsafe events.
                   </p>
                 </div>
               </div>
@@ -1471,14 +1471,14 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
             </div>
           )}
 
-          {/* TAB 5: USER GOVERNANCE & VERIFICATION */}
+          {/* TAB 5: MANAGE USERS */}
           {tab === "USERS" && (
             <div>
               <div className="org-crew-header">
                 <div>
-                  <h2>User Governance & Organizer Verification</h2>
+                  <h2>Manage Users &amp; Check Organizers</h2>
                   <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
-                    Manage platform trust. Grant verified badges to vetted organizers and manage account suspensions.
+                    Approve trusted organizers and pause accounts that break the rules.
                   </p>
                 </div>
               </div>
@@ -1785,30 +1785,30 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
             </div>
           )}
 
-          {/* TAB 6: DISPUTES & SUPPORT TICKETS */}
+          {/* TAB 6: HELP & DISPUTES */}
           {tab === "DISPUTES" && (
             <div>
               <div className="org-crew-header">
                 <div>
-                  <h2>Mediation & Support Incident Console</h2>
+                  <h2>Payment Help &amp; Support Messages</h2>
                   <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
-                    Mediate volunteer wage payout disputes, verify UTR transfers, and resolve platform support inquiries.
+                    Help volunteers with payment issues, check UPI transfers, and answer user questions.
                   </p>
                 </div>
               </div>
 
-              {/* Section 0: Overdue Admin Payout Queue */}
+              {/* Section 0: Late Volunteer Payments */}
               <div className="panel" style={{ marginTop: "16px" }}>
                 <div className="ph" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
-                    <h2>Overdue Admin Volunteer Payouts ({data.overduePayments?.length || 0})</h2>
+                    <h2>Volunteer Payments Past 24 Hours ({data.overduePayments?.length || 0})</h2>
                     <span style={{ fontSize: "13px", color: "var(--muted)" }}>
-                      Checked-out volunteers awaiting Admin UPI disbursement past the 24-hour payout SLA
+                      Checked-out volunteers still waiting for Admin UPI payment after 24 hours
                     </span>
                   </div>
                   {data.overduePayments && data.overduePayments.length > 0 && (
                     <span style={{ background: "#fee2e2", color: "#b91c1c", fontSize: "12px", fontWeight: 700, padding: "3px 10px", borderRadius: "999px" }}>
-                      Action Required
+                      Pay Now
                     </span>
                   )}
                 </div>
@@ -1817,10 +1817,10 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                     <thead>
                       <tr>
                         <th>Event</th>
-                        <th>Volunteer & UPI</th>
+                        <th>Volunteer &amp; UPI</th>
                         <th>Organizer</th>
-                        <th>Wage Due</th>
-                        <th>SLA Status</th>
+                        <th>Pay Due</th>
+                        <th>Time Late</th>
                         <th>UTR Ref</th>
                         <th>Action</th>
                       </tr>
@@ -1886,7 +1886,7 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                       {(!data.overduePayments || data.overduePayments.length === 0) && (
                         <tr>
                           <td colSpan={7} style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
-                            No overdue volunteer payouts. All checked-out crew paid within the 24-hour SLA.
+                            No late volunteer payments. All checked-out crew were paid within 24 hours.
                           </td>
                         </tr>
                       )}
@@ -2064,9 +2064,9 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
             <div className="modal-box" style={{ maxWidth: "480px", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: "19px" }}>Admin UPI Payout to Volunteer</h3>
+                  <h3 style={{ margin: 0, fontSize: "19px" }}>Pay Volunteer via UPI</h3>
                   <span style={{ fontSize: "12px", color: "#05944f", fontWeight: 600 }}>
-                    Disbursed from Event Escrow · 100% to Volunteer
+                    Paid from Saved Event Money · 100% to Volunteer
                   </span>
                 </div>
                 <button type="button" onClick={() => setPayoutModal(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#999" }}>

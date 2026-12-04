@@ -20,7 +20,7 @@ export default function PaymentsView() {
         <div>
           <h1>Payments & Earnings</h1>
           <p className="sub">
-            CrewHub Admin pays your full agreed wage directly via UPI once you check out — zero deductions. Event payroll is pre-funded in CrewHub Escrow by the organizer when publishing.
+            CrewHub Admin sends your full pay directly to your UPI once you check out — zero cuts. The organizer already paid CrewHub before the event started.
           </p>
         </div>
       </div>

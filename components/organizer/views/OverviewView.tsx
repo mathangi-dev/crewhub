@@ -16,11 +16,11 @@ export default function OverviewView() {
     const fee = ev.platformFee ? ev.platformFee.feeAmount : Math.round(baseWages * 0.1);
     const totalPayable = baseWages + fee;
     ask({
-      title: "Fund Event Escrow & Publish",
-      body: `To publish "${ev.title}", transfer ₹${totalPayable.toLocaleString("en-IN")} (₹${baseWages.toLocaleString("en-IN")} crew wage escrow + ₹${fee.toLocaleString("en-IN")} 10% platform fee) to crewhub.admin@okaxis. CrewHub Admin pays volunteers directly after checkout. Enter your UPI Transaction Reference / UTR:`,
+      title: "Pay & Publish Event",
+      body: `To publish "${ev.title}", pay ₹${totalPayable.toLocaleString("en-IN")} (₹${baseWages.toLocaleString("en-IN")} volunteer pay + ₹${fee.toLocaleString("en-IN")} 10% CrewHub fee) to crewhub.admin@okaxis. CrewHub saves this money safely and pays volunteers after the event. Enter your UPI Reference / UTR:`,
       input: "e.g. 432109876543 or UTR-...",
       defaultValue: `UTR-${Date.now().toString().slice(-8)}`,
-      yes: "Fund & Publish Event",
+      yes: "Pay & Publish Event",
       onYes: async (utr) => {
         if (!utr?.trim()) return;
         await updateEventStatus(ev.id, "PUBLISHED", utr.trim());
@@ -32,7 +32,7 @@ export default function OverviewView() {
     { label: "Active Events", val: stats.activeEvents, icon: "event_available", bg: "var(--lav)" },
     { label: "Confirmed Crew", val: stats.confirmedWorkers, icon: "how_to_reg", bg: "var(--mint)" },
     { label: "Total Applications", val: stats.totalApplicants, icon: "group", bg: "var(--sky)" },
-    { label: "Admin Payout Queue", val: stats.pendingPaymentsCount, icon: "hourglass_top", bg: "var(--butter)" },
+    { label: "Admin Payments Left", val: stats.pendingPaymentsCount, icon: "hourglass_top", bg: "var(--butter)" },
   ];
 
   return (

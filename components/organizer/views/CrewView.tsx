@@ -300,7 +300,7 @@ export default function CrewView() {
                           }}
                         >
                           <span className="ms" style={{ fontSize: "14px", verticalAlign: "middle" }}>shield</span>
-                          {" "}{job.substituteCount} Backup Substitute{job.substituteCount > 1 ? "s" : ""} (Standby)
+                          {" "}{job.substituteCount} Backup Helper{job.substituteCount > 1 ? "s" : ""}
                         </span>
                       )}
                     </div>
@@ -362,7 +362,7 @@ export default function CrewView() {
                           <td>
                             {app.isSubstitute ? (
                               <span style={{ fontSize: "11px", fontWeight: 700, background: "#eef2ff", color: "#4338ca", padding: "2px 8px", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "3px" }}>
-                                <span className="ms" style={{ fontSize: "12px" }}>shield</span> Backup (Standby)
+                                <span className="ms" style={{ fontSize: "12px" }}>shield</span> Backup Helper
                               </span>
                             ) : (
                               <span style={{ fontSize: "11px", fontWeight: 700, background: "#f0f0f8", color: "#333", padding: "2px 8px", borderRadius: "999px" }}>

@@ -57,9 +57,9 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <div className="hero-card">
           {/* Add your hero photo: <div className="stage" style={{backgroundImage:"url(/hero.jpg)"}} /><div className="shade" /> and add "has-photo" to hero-card */}
           <div className="hero-in">
-            <p className="kick">Event staffing, sorted</p>
-            <h1>Crew your event. Join the show.</h1>
-            <p className="lead">Organizers post roles for concerts, parties, exhibitions and shows. Workers apply, check in, get paid and build a verified record.</p>
+            <p className="kick">Safe event jobs &amp; easy crew hiring</p>
+            <h1>Hire event helpers. Get paid safely.</h1>
+            <p className="lead">Organizers post event jobs and pay CrewHub upfront when publishing. Volunteers apply, work the event, and CrewHub Admin sends every volunteer their full pay directly.</p>
             <div className="cta">
               <Link className="btn outline" href="/register?role=worker">Join as Volunteer</Link>
               <Link className="btn dark" href="/register?role=organizer">Join as Organizer</Link>
@@ -113,30 +113,30 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <section id="how" className="alt">
           <div className="wrap">
             <h2>How CrewHub works</h2>
-            <p className="sub">Three steps, in order.</p>
+            <p className="sub">Three simple steps from start to finish.</p>
             <div className="grid3">
-              <div className="step"><span className="ms i">assignment</span><b>1. Organizers fund &amp; post an event</b><span>Add venue, date, roles and deposit crew payroll + 10% fee into CrewHub escrow when publishing.</span></div>
-              <div className="step"><span className="ms i">how_to_reg</span><b>2. Workers apply</b><span>Eligible applicants fill the vacancies in order. The rest join a waitlist.</span></div>
-              <div className="step"><span className="ms i">payments</span><b>3. Event day and Admin payout</b><span>Attendance is tracked on site. CrewHub Admin pays every verified volunteer directly via UPI.</span></div>
+              <div className="step"><span className="ms i">assignment</span><b>1. Organizers pay and post an event</b><span>Add event details, job roles, and pay volunteer wages + 10% CrewHub fee when publishing. CrewHub keeps the money safe.</span></div>
+              <div className="step"><span className="ms i">how_to_reg</span><b>2. Volunteers apply for jobs</b><span>Pick a role you like and apply. If spots are full, you join the waiting list.</span></div>
+              <div className="step"><span className="ms i">payments</span><b>3. Work the event and get paid by Admin</b><span>Check in at the event and check out when done. CrewHub Admin sends your full pay directly to your UPI.</span></div>
             </div>
           </div>
         </section>
 
         <section>
           <div className="wrap two">
-            <div><h2>For workers</h2><ul><li>Find jobs near you by category, date and distance.</li><li>See your status: confirmed, waitlisted or offered.</li><li>Get wages paid directly by CrewHub Admin from pre-funded escrow — zero deductions.</li></ul><p><Link className="btn" href="/register?role=worker">Create volunteer account</Link></p></div>
-            <div><h2>For organizers</h2><ul><li>Set separate vacancies and wages for each role.</li><li>Fund crew wages + 10% platform fee once on publish; Admin pays all volunteers.</li><li>Replacements are offered to the waitlist automatically.</li></ul><p><Link className="btn ghost" href="/register?role=organizer">Create organizer account</Link></p></div>
+            <div><h2>For volunteers</h2><ul><li>Find event jobs near you by job type, date, and city.</li><li>See your status clearly: Confirmed, Waiting List, or Cancelled.</li><li>CrewHub Admin pays your full salary directly to your UPI — zero cuts.</li></ul><p><Link className="btn" href="/register?role=worker">Create volunteer account</Link></p></div>
+            <div><h2>For organizers</h2><ul><li>Set job spots, backup helpers, and daily pay for each role.</li><li>Pay volunteer wages + 10% fee once when publishing — Admin pays every volunteer for you.</li><li>If a volunteer cancels, the next person on the waiting list gets the spot.</li></ul><p><Link className="btn ghost" href="/register?role=organizer">Create organizer account</Link></p></div>
           </div>
         </section>
 
         <section id="trust" className="alt">
           <div className="wrap">
             <h2>Trust and safety</h2>
-            <p className="sub">What we do to keep both sides protected.</p>
+            <p className="sub">How we keep both organizers and volunteers safe.</p>
             <div className="grid3">
-              <div><b>Verified organizers</b><p className="sub" style={{ margin: "6px 0 0" }}>New organizer accounts are reviewed by our team.</p></div>
-              <div><b>Clear payment records</b><p className="sub" style={{ margin: "6px 0 0" }}>Every wage and transaction reference is recorded. Payments are not marked complete without verification.</p></div>
-              <div><b>Reporting and support</b><p className="sub" style={{ margin: "6px 0 0" }}>Report a user or event and an admin will review it.</p></div>
+              <div><b>Checked organizers</b><p className="sub" style={{ margin: "6px 0 0" }}>Our team checks new organizer accounts before they post big events.</p></div>
+              <div><b>Money saved safely before the event</b><p className="sub" style={{ margin: "6px 0 0" }}>Organizers pay CrewHub before the event begins, so volunteers always get their full pay.</p></div>
+              <div><b>Private contact &amp; quick help</b><p className="sub" style={{ margin: "6px 0 0" }}>Personal phone numbers and UPI IDs stay hidden from organizers. Admin is ready to help anytime.</p></div>
             </div>
           </div>
         </section>
@@ -145,10 +145,10 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
           <div className="wrap">
             <h2>Frequently asked questions</h2>
             <div style={{ marginTop: 24, maxWidth: 900 }}>
-              <details><summary>How are workers selected?</summary><p>Automatically, first come, first served among eligible applicants. Extra applicants join an ordered waitlist.</p></details>
-              <details><summary>What happens if someone cancels?</summary><p>The next waitlisted worker gets an offer with a deadline. If they decline or do not reply, it moves to the next person.</p></details>
-              <details><summary>How do workers get paid?</summary><p>Organizers fund the full crew payroll + 10% platform fee into CrewHub escrow when publishing. After attendance check-out, CrewHub Admin pays each volunteer directly via UPI.</p></details>
-              <details><summary>Does CrewHub take a cut of wages?</summary><p>No. Organizers deposit crew wages plus a separate 10% platform fee upfront. Volunteer wages are paid 100% in full by CrewHub Admin.</p></details>
+              <details><summary>How are volunteers picked?</summary><p>Spots are given in order as people apply. Extra applicants are added to a waiting list.</p></details>
+              <details><summary>What happens if someone cancels?</summary><p>The next person on the waiting list gets an offer to take the spot.</p></details>
+              <details><summary>How do volunteers get paid?</summary><p>Organizers pay CrewHub before publishing the event. After you finish work and check out, CrewHub Admin sends your money directly to your UPI.</p></details>
+              <details><summary>Does CrewHub cut money from volunteer pay?</summary><p>No. Organizers pay the 10% service fee separately. Volunteers always get 100% of their promised pay.</p></details>
             </div>
           </div>
         </section>
@@ -156,7 +156,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
 
       <footer id="contact">
         <div className="wrap cols">
-          <div><strong style={{ fontSize: 20 }}>CrewHub</strong><p style={{ color: "#bbb", maxWidth: "28em" }}>Event workforce platform for concerts, parties, exhibitions and comedy shows.</p><p style={{ color: "#bbb" }}>Contact: replace with your support email</p></div>
+          <div><strong style={{ fontSize: 20 }}>CrewHub</strong><p style={{ color: "#bbb", maxWidth: "28em" }}>Helping event organizers and volunteers connect safely for concerts, parties, shows, and expos.</p><p style={{ color: "#bbb" }}>Contact: support@crewhub.demo</p></div>
           <div><b>Platform</b><a href="#events">Events</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
           <div><b>Account</b><Link href="/login">Log in</Link><Link href="/register">Register</Link></div>
         </div>

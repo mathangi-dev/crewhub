@@ -251,7 +251,7 @@ export default function EventDetailView({ id }: { id: string }) {
                   <td>
                     {j.sub ? (
                       <span style={{ color: "#4f46e5", fontWeight: 600 }}>
-                        {j.sub} standby (paid only if working)
+                        {j.sub} backup (paid only if working)
                       </span>
                     ) : (
                       <span style={{ color: "var(--muted)" }}>0</span>

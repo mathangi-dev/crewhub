@@ -39,7 +39,7 @@ export default function PaymentsView() {
     }
   }, [initialEventId]);
 
-  // State for Event Escrow + Platform Fee Modal
+  // State for Event Saved Payment + Fee Modal
   const [feeModal, setFeeModal] = useState<FeeModalData | null>(null);
   const [feeUtrInput, setFeeUtrInput] = useState("");
   const [feeCopySuccess, setFeeCopySuccess] = useState(false);
@@ -103,11 +103,11 @@ export default function PaymentsView() {
     });
   }, [events, selectedEventId, eventSearch]);
 
-  const escrowPaidTotal = filteredPlatformEvents
+  const totalPaidToCrewHub = filteredPlatformEvents
     .filter((e) => e.platformFee?.status === "PAID")
     .reduce((acc, e) => acc + (e.platformFee!.baseAmount + e.platformFee!.feeAmount), 0);
 
-  const escrowDueTotal = filteredPlatformEvents
+  const totalPendingToCrewHub = filteredPlatformEvents
     .filter((e) => e.platformFee?.status === "PENDING")
     .reduce((acc, e) => acc + (e.platformFee!.baseAmount + e.platformFee!.feeAmount), 0);
 
@@ -134,7 +134,7 @@ export default function PaymentsView() {
       setFeeModal(null);
       setFeeUtrInput("");
     } catch (err: any) {
-      setFeeErrorMsg(err?.message || "Failed to record event funding. Please try again.");
+      setFeeErrorMsg(err?.message || "Failed to save payment. Please try again.");
     } finally {
       setFeeSubmitting(false);
     }
@@ -145,7 +145,7 @@ export default function PaymentsView() {
         payeeUpi: ADMIN_UPI,
         payeeName: "CrewHub Technologies",
         amount: feeModal.totalAmount,
-        transactionNote: `Escrow+Fee - ${feeModal.eventTitle.slice(0, 18)}`,
+        transactionNote: `EventPay - ${feeModal.eventTitle.slice(0, 18)}`,
       })
     : "";
   const feeQrUrl = feePayload ? getUpiQrCodeUrl(feePayload, 220) : "";
@@ -156,14 +156,14 @@ export default function PaymentsView() {
       {/* Header */}
       <div className="org-crew-header">
         <div>
-          <h2>Event Escrow & Volunteer Payout Status</h2>
+          <h2>Saved Payments &amp; Volunteer Pay Status</h2>
           <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
-            Fund event payroll + 10% platform fee directly to CrewHub when publishing. CrewHub Admin disburses all volunteer payouts via UPI after check-out.
+            Pay volunteer wages + 10% CrewHub fee when publishing an event. CrewHub saves the money safely and pays every volunteer after they check out.
           </p>
         </div>
       </div>
 
-      {/* Info Banner explaining Managed Escrow Workflow */}
+      {/* Info Banner */}
       <div
         style={{
           background: "#eef4ff",
@@ -180,7 +180,7 @@ export default function PaymentsView() {
           verified_user
         </span>
         <div style={{ fontSize: "13.5px", color: "#1e3a8a", lineHeight: 1.45 }}>
-          <b>CrewHub Managed Payroll:</b> Organizers never need to collect volunteer phone numbers or UPI IDs. Pay once into CrewHub Escrow, mark attendance on event day, and CrewHub Admin handles every volunteer UPI transfer and receipt.
+          <b>CrewHub Saves Your Payments:</b> Organizers do not need volunteer phone numbers or UPI IDs. Pay once when publishing, mark attendance on event day, and CrewHub Admin pays all volunteers for you.
         </div>
       </div>
 
@@ -195,14 +195,14 @@ export default function PaymentsView() {
             className={`capsule-pill ${subTab === "FUNDING" ? "active" : ""}`}
             onClick={() => setSubTab("FUNDING")}
           >
-            Event Funding & Escrow ({events.filter((e) => e.platformFee).length})
+            Event Saved Payments ({events.filter((e) => e.platformFee).length})
           </button>
           <button
             type="button"
             className={`capsule-pill ${subTab === "WORKERS" ? "active" : ""}`}
             onClick={() => setSubTab("WORKERS")}
           >
-            Admin Volunteer Payout Status ({workerPayments.length})
+            Volunteer Pay Status ({workerPayments.length})
           </button>
         </div>
       </div>
@@ -269,18 +269,18 @@ export default function PaymentsView() {
           <div style={{ display: "flex", gap: "10px", marginTop: "14px", flexWrap: "wrap" }}>
             <div className="capsule-stat-pill" style={{ background: "#e6f7ef", color: "#05944f" }}>
               <span className="ms">account_balance</span>
-              <span>Funded to CrewHub Escrow: <b>₹{escrowPaidTotal.toLocaleString("en-IN")}</b></span>
+              <span>Total Paid to CrewHub: <b>₹{totalPaidToCrewHub.toLocaleString("en-IN")}</b></span>
             </div>
             <div
               className="capsule-stat-pill"
               style={{
-                background: escrowDueTotal > 0 ? "#fffbe6" : "#f8fafc",
-                color: escrowDueTotal > 0 ? "#b45309" : "var(--muted)",
-                border: escrowDueTotal > 0 ? "1px solid #ffe58f" : "1px solid var(--line)",
+                background: totalPendingToCrewHub > 0 ? "#fffbe6" : "#f8fafc",
+                color: totalPendingToCrewHub > 0 ? "#b45309" : "var(--muted)",
+                border: totalPendingToCrewHub > 0 ? "1px solid #ffe58f" : "1px solid var(--line)",
               }}
             >
               <span className="ms">pending_actions</span>
-              <span>Pending Escrow Due: <b>₹{escrowDueTotal.toLocaleString("en-IN")}</b></span>
+              <span>Unpaid Events: <b>₹{totalPendingToCrewHub.toLocaleString("en-IN")}</b></span>
             </div>
           </div>
 
@@ -290,9 +290,9 @@ export default function PaymentsView() {
                 <thead>
                   <tr>
                     <th>Event Title</th>
-                    <th>Crew Wage Escrow</th>
-                    <th>Platform Fee (10%)</th>
-                    <th>Total Deposited</th>
+                    <th>Volunteer Pay (Saved)</th>
+                    <th>CrewHub Fee (10%)</th>
+                    <th>Total Paid</th>
                     <th>Status</th>
                     <th>UTR Reference</th>
                     <th>Action</th>
@@ -319,7 +319,7 @@ export default function PaymentsView() {
                         </td>
                         <td>
                           <span className={`badge-pay badge-pay-${fee.status.toLowerCase()}`}>
-                            {fee.status === "PAID" ? "ESCROW FUNDED" : fee.status}
+                            {fee.status === "PAID" ? "PAID" : fee.status === "WAIVED" ? "NO FEE" : "NOT PAID"}
                           </span>
                         </td>
                         <td>
@@ -350,11 +350,11 @@ export default function PaymentsView() {
                               }}
                             >
                               <span className="ms" style={{ fontSize: "14px" }}>qr_code_2</span>
-                              Fund Event
+                              Pay Event
                             </button>
                           ) : (
                             <span style={{ fontSize: "12px", color: "var(--green)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                              <span className="ms" style={{ fontSize: "16px" }}>check_circle</span> Funded
+                              <span className="ms" style={{ fontSize: "16px" }}>check_circle</span> Paid
                             </span>
                           )}
                         </td>
@@ -364,7 +364,7 @@ export default function PaymentsView() {
                   {filteredPlatformEvents.length === 0 && (
                     <tr>
                       <td colSpan={7} style={{ textAlign: "center", padding: "40px", color: "var(--muted)" }}>
-                        No event funding records match the selected filter.
+                        No event payment records match your search.
                       </td>
                     </tr>
                   )}
@@ -378,7 +378,7 @@ export default function PaymentsView() {
           {/* Status & Volunteer Search Filter Bar */}
           <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
             <div className="capsule-filter-label">
-              <span className="ms">filter_list</span> Payout Status:
+              <span className="ms">filter_list</span> Pay Status:
             </div>
             <div className="capsule-pills-scroll">
               {["ALL", "PENDING", "RECORDED", "CONFIRMED", "DISPUTED"].map((st) => (
@@ -392,6 +392,8 @@ export default function PaymentsView() {
                     ? `All (${workerPayments.filter((w) => selectedEventId === "ALL" || w.eventId === selectedEventId).length})`
                     : st === "RECORDED"
                     ? "Sent by Admin"
+                    : st === "CONFIRMED"
+                    ? "Paid & Received"
                     : st.replace(/_/g, " ")}
                 </button>
               ))}
@@ -418,7 +420,7 @@ export default function PaymentsView() {
             </div>
           </div>
 
-          {/* Quick Financial Summary Pill Strip for Selected Event */}
+          {/* Quick Summary Pill Strip */}
           <div style={{ display: "flex", gap: "10px", marginTop: "14px", flexWrap: "wrap" }}>
             <div className="capsule-stat-pill" style={{ background: "#f0f4ff", color: "#1e40af" }}>
               <span className="ms">group</span>
@@ -426,15 +428,15 @@ export default function PaymentsView() {
             </div>
             <div className="capsule-stat-pill" style={{ background: "#f8fafc", border: "1px solid var(--line)" }}>
               <span className="ms">payments</span>
-              <span>Total Crew Payroll: <b>₹{currentWageBudget.toLocaleString("en-IN")}</b></span>
+              <span>Total Volunteer Pay: <b>₹{currentWageBudget.toLocaleString("en-IN")}</b></span>
             </div>
             <div className="capsule-stat-pill" style={{ background: "#e6f7ef", color: "#05944f" }}>
               <span className="ms">check_circle</span>
-              <span>Settled by Admin: <b>₹{currentSettledAmount.toLocaleString("en-IN")}</b> ({currentSettledCrew.length})</span>
+              <span>Paid by Admin: <b>₹{currentSettledAmount.toLocaleString("en-IN")}</b> ({currentSettledCrew.length})</span>
             </div>
             <div className="capsule-stat-pill" style={{ background: "#fffbe6", color: "#b45309", border: "1px solid #ffe58f" }}>
               <span className="ms">hourglass_top</span>
-              <span>In Admin Payout Queue: <b>₹{currentPendingAmount.toLocaleString("en-IN")}</b> ({currentPendingCrew.length})</span>
+              <span>Waiting for Admin: <b>₹{currentPendingAmount.toLocaleString("en-IN")}</b> ({currentPendingCrew.length})</span>
             </div>
           </div>
 
@@ -444,10 +446,10 @@ export default function PaymentsView() {
                 <thead>
                   <tr>
                     <th>Volunteer</th>
-                    <th>Event & Role</th>
-                    <th>Agreed Wage</th>
-                    <th>Attendance / SLA</th>
-                    <th>Admin Payout Status</th>
+                    <th>Event &amp; Role</th>
+                    <th>Agreed Pay</th>
+                    <th>Attendance / 24h Time</th>
+                    <th>Pay Status</th>
                     <th>Admin UTR Reference</th>
                   </tr>
                 </thead>
@@ -476,7 +478,7 @@ export default function PaymentsView() {
                             ₹{amount.toLocaleString("en-IN")}
                           </div>
                           <span style={{ fontSize: "10px", color: "#16a34a", fontWeight: 600 }}>
-                            Covered by Event Escrow
+                            Saved with CrewHub
                           </span>
                         </td>
                         <td>
@@ -492,23 +494,23 @@ export default function PaymentsView() {
                                 color: "#1e40af",
                               }}
                             >
-                              {payStatus === "CONFIRMED" ? "Settled" : isCheckedOut ? "Checked Out · Admin Paying" : deadlineStatus.formattedLabel}
+                              {payStatus === "CONFIRMED" ? "Paid" : isCheckedOut ? "Checked Out · Admin Paying" : deadlineStatus.formattedLabel}
                             </span>
                           ) : (
                             <span style={{ fontSize: "12px", color: "var(--muted)" }}>
-                              Awaiting Check-out
+                              Waiting for Check-out
                             </span>
                           )}
                         </td>
                         <td>
                           <span className={`badge-pay badge-pay-${payStatus.toLowerCase()}`}>
                             {payStatus === "RECORDED"
-                              ? "Sent by Admin (Confirming)"
+                              ? "Sent by Admin"
                               : payStatus === "DISPUTED"
-                              ? "Under Admin Review"
+                              ? "Needs Admin Help"
                               : payStatus === "PENDING"
-                              ? "Handled by Admin"
-                              : "Settled"}
+                              ? "Waiting for Admin"
+                              : "Paid"}
                           </span>
                         </td>
                         <td>
@@ -525,7 +527,7 @@ export default function PaymentsView() {
                               {pay.upiReference}
                             </code>
                           ) : (
-                            <span style={{ color: "var(--muted)", fontSize: "12px" }}>Pending Admin payout</span>
+                            <span style={{ color: "var(--muted)", fontSize: "12px" }}>Waiting for Admin</span>
                           )}
                         </td>
                       </tr>
@@ -536,7 +538,7 @@ export default function PaymentsView() {
                       <td colSpan={6} style={{ textAlign: "center", padding: "40px", color: "var(--muted)" }}>
                         {workerPayments.length === 0
                           ? "No confirmed volunteers yet."
-                          : "No volunteer payouts match the selected filter."}
+                          : "No volunteer payment records match your search."}
                       </td>
                     </tr>
                   )}
@@ -547,7 +549,7 @@ export default function PaymentsView() {
         </>
       )}
 
-      {/* EVENT ESCROW + PLATFORM FEE MODAL */}
+      {/* EVENT SAVED PAYMENT + FEE MODAL */}
       {feeModal && (
         <div
           style={{
@@ -575,7 +577,7 @@ export default function PaymentsView() {
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-              <h3 style={{ margin: 0, fontSize: "19px" }}>Fund Event Escrow & Fee</h3>
+              <h3 style={{ margin: 0, fontSize: "19px" }}>Pay CrewHub for Event</h3>
               <button
                 type="button"
                 onClick={() => setFeeModal(null)}
@@ -586,20 +588,20 @@ export default function PaymentsView() {
             </div>
 
             <p style={{ fontSize: "13px", color: "var(--muted)", margin: "0 0 14px" }}>
-              Transfer the crew wage escrow + 10% platform fee for <b>{feeModal.eventTitle}</b> to CrewHub Admin. Volunteers are paid directly by CrewHub after checkout.
+              Pay the volunteer wages + 10% CrewHub fee for <b>{feeModal.eventTitle}</b>. CrewHub saves this money safely and pays every volunteer after the event.
             </p>
 
             <div style={{ background: "#f7f7fc", border: "1px solid var(--line)", borderRadius: "14px", padding: "12px 14px", marginBottom: "14px", fontSize: "13px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                <span>Crew Payroll Escrow:</span>
+                <span>Volunteer Pay (Saved):</span>
                 <b>₹{feeModal.baseAmount.toLocaleString("en-IN")}</b>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-                <span>CrewHub Platform Fee (10%):</span>
+                <span>CrewHub Service Fee (10%):</span>
                 <b>₹{feeModal.feeAmount.toLocaleString("en-IN")}</b>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "6px", borderTop: "1px solid var(--line)", fontWeight: 700, fontSize: "15px" }}>
-                <span>Total Payable:</span>
+                <span>Total to Pay:</span>
                 <span style={{ color: "var(--blue)" }}>₹{feeModal.totalAmount.toLocaleString("en-IN")}</span>
               </div>
             </div>
@@ -690,7 +692,7 @@ export default function PaymentsView() {
                   Cancel
                 </button>
                 <button type="submit" className="btn primary" disabled={feeSubmitting} style={{ background: "#111", color: "#fff" }}>
-                  {feeSubmitting ? "Submitting..." : "Confirm Escrow Funding"}
+                  {feeSubmitting ? "Saving..." : "Confirm Payment"}
                 </button>
               </div>
             </form>

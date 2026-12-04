@@ -6,7 +6,7 @@ export const POST = handle(async () => {
   await requireUser(["ORGANIZER"]);
   throw new ApiError(
     403,
-    "Direct organizer-to-volunteer payments are disabled. CrewHub Admin disburses all volunteer payouts from your funded event escrow.",
+    "Organizers cannot pay volunteers directly. CrewHub Admin pays all volunteers from your saved event payment.",
     "direct_payment_disabled"
   );
 });

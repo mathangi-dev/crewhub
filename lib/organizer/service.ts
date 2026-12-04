@@ -274,10 +274,10 @@ export async function createOrganizerEvent(userId: string, input: CreateEventInp
   const totalUpfrontAmount = totalPayout + feeAmount;
   const feeReceipt = input.platformFeeReceipt?.trim();
 
-  // If publishing, require upfront escrow + 10% platform fee payment reference to CrewHub Admin
+  // If publishing, require upfront volunteer pay + 10% CrewHub fee reference to CrewHub Admin
   if (input.status === "PUBLISHED" && totalUpfrontAmount > 0 && !feeReceipt) {
     throw new Error(
-      `Please transfer the event escrow + 10% platform fee (₹${totalUpfrontAmount.toLocaleString("en-IN")}) to CrewHub Admin UPI and provide the transaction reference before publishing.`
+      `Please pay ₹${totalUpfrontAmount.toLocaleString("en-IN")} (volunteer pay + 10% CrewHub fee) to CrewHub Admin UPI and enter the transaction number before publishing.`
     );
   }
 
@@ -362,7 +362,7 @@ export async function updateEventStatus(
   if (status === "PUBLISHED" && ev.platformFee && ev.platformFee.status !== "PAID" && ev.platformFee.status !== "WAIVED") {
     if (!receiptRef?.trim()) {
       const dueTotal = Number(ev.platformFee.baseAmount) + Number(ev.platformFee.feeAmount);
-      throw new Error(`Event payroll escrow + 10% fee payment (₹${dueTotal.toLocaleString("en-IN")}) is required to publish this event.`);
+      throw new Error(`Please pay ₹${dueTotal.toLocaleString("en-IN")} (volunteer pay + 10% CrewHub fee) to publish this event.`);
     }
     await prisma.platformFee.update({
       where: { id: ev.platformFee.id },
@@ -497,13 +497,13 @@ export async function updateAttendance(
       });
     }
 
-    // In-app notification to organizer (Admin payout initiated)
+    // In-app notification to organizer (Admin payout started)
     await prisma.notification.create({
       data: {
         userId: organizerId,
         type: "PAYMENT_DEADLINE",
-        title: "Volunteer Checked Out — Admin Payout Queued",
-        body: `Worker ${app.worker.name} checked out from ${app.event.title}. CrewHub Admin will process their ₹${wageAmount} payout from your funded event escrow within 24 hours.`,
+        title: "Volunteer Checked Out — Admin Will Pay",
+        body: `${app.worker.name} checked out from ${app.event.title}. CrewHub Admin will send their ₹${wageAmount} pay within 24 hours from your saved event payment.`,
         link: "/organizer?tab=payments",
       },
     });
@@ -513,8 +513,8 @@ export async function updateAttendance(
       data: {
         userId: app.workerId,
         type: "PAYMENT_DEADLINE",
-        title: "Checked Out - Admin Payout Window Started",
-        body: `You checked out from ${app.event.title}. CrewHub Admin will transfer your agreed wage of ₹${wageAmount} via UPI within 24 hours.`,
+        title: "Checked Out - Payment Starting Soon",
+        body: `You checked out from ${app.event.title}. CrewHub Admin will send your ₹${wageAmount} pay directly to your UPI within 24 hours.`,
         link: "/worker/payments",
       },
     });
@@ -579,8 +579,8 @@ export async function processPaymentRemindersAndOverdue(organizerId?: string) {
           data: {
             userId: adm.id,
             type: "PAYMENT_OVERDUE",
-            title: "Overdue Volunteer Payout Due",
-            body: `24-hour payout SLA passed for ${pay.application?.worker?.name} (₹${pay.amount}) on "${pay.application?.event?.title}". Disburse via UPI from Admin Payouts.`,
+            title: "Volunteer Payment Past 24 Hours",
+            body: `24 hours passed for ${pay.application?.worker?.name} (₹${pay.amount}) on "${pay.application?.event?.title}". Please pay via UPI from Admin Payouts.`,
             link: "/admin?tab=finance",
           },
         });
@@ -591,8 +591,8 @@ export async function processPaymentRemindersAndOverdue(organizerId?: string) {
         data: {
           userId: pay.application?.workerId,
           type: "PAYMENT_OVERDUE",
-          title: "Payout Escalated to CrewHub Admin",
-          body: `Your payout of ₹${pay.amount} for "${pay.application?.event?.title}" has been prioritized in the CrewHub Admin payout queue.`,
+          title: "Payment Marked High Priority",
+          body: `Your ₹${pay.amount} pay for "${pay.application?.event?.title}" is marked high priority for CrewHub Admin to send.`,
           link: "/worker/payments",
         },
       });
@@ -611,8 +611,8 @@ export async function processPaymentRemindersAndOverdue(organizerId?: string) {
             data: {
               userId: adm.id,
               type: "PAYMENT_REMINDER",
-              title: `Urgent: ${hoursRemaining}h Left for Admin Volunteer Payout`,
-              body: `${hoursRemaining}h remaining to disburse ₹${pay.amount} to ${pay.application?.worker?.name} for "${pay.application?.event?.title}".`,
+              title: `Urgent: ${hoursRemaining}h Left to Pay Volunteer`,
+              body: `${hoursRemaining}h left to send ₹${pay.amount} to ${pay.application?.worker?.name} for "${pay.application?.event?.title}".`,
               link: "/admin?tab=finance",
             },
           });

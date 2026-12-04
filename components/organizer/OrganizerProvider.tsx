@@ -82,7 +82,7 @@ export default function OrganizerProvider({
       if (!res.ok) {
         throw new Error(result.error?.message || result.error || "Failed to create event");
       }
-      toast(input.status === "PUBLISHED" ? "Event funded and published successfully!" : "Event saved as draft!");
+      toast(input.status === "PUBLISHED" ? "Event paid and published!" : "Event saved as draft!");
       await refresh();
       return result.event;
     } finally {
@@ -165,8 +165,8 @@ export default function OrganizerProvider({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ receiptRef }),
       });
-      if (!res.ok) throw new Error("Failed to pay event funding & platform fee");
-      toast("Event funding & platform fee recorded!");
+      if (!res.ok) throw new Error("Failed to save payment");
+      toast("Payment saved!");
       await refresh();
     } catch (err: any) {
       toast(err.message || "Failed to settle fee");
