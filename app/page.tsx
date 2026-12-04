@@ -54,8 +54,9 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       </header>
 
       <main id="top">
-        <div className="hero-card">
-          {/* Add your hero photo: <div className="stage" style={{backgroundImage:"url(/hero.jpg)"}} /><div className="shade" /> and add "has-photo" to hero-card */}
+        <div className="hero-card has-photo">
+          <div className="stage" style={{ backgroundImage: "url(/hero.jpg)" }} />
+          <div className="shade" />
           <div className="hero-in">
             <p className="kick">Safe event jobs &amp; easy crew hiring</p>
             <h1>Hire event helpers. Get paid safely.</h1>

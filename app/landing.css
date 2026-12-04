@@ -10,15 +10,20 @@
 .lp .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;background:var(--btn);color:var(--btnfg);font-weight:600;text-decoration:none;border:2px solid var(--btn)}
 .lp .btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
 .lp .btn:focus-visible,.lp a:focus-visible,.lp summary:focus-visible,.lp input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.lp .hero-card{position:relative;overflow:hidden;margin:20px 0;width:100%;max-width:100%;min-height:560px;border-radius:28px;color:var(--fg);display:flex;align-items:center;background:var(--soft)}
+.lp .hero-card{position:relative;overflow:hidden;margin:20px 0;width:100%;max-width:100%;min-height:560px;border-radius:28px;color:var(--fg);display:flex;align-items:center;background:#0d0e14}
 /* Hero photo slot: add <div class="stage" style="background-image:url(...)"></div><div class="shade"></div> inside .hero-card and class "has-photo" on .hero-card */
-.stage{position:absolute;inset:0;background-size:cover;background-position:center}
-.lp .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.7),rgba(0,0,0,.2))}
+.stage{position:absolute;inset:0;background-size:cover;background-position:center 42%}
+.lp .shade{position:absolute;inset:0;background:linear-gradient(95deg,rgba(8,9,14,.88) 0%,rgba(10,12,20,.72) 52%,rgba(10,12,22,.32) 100%),linear-gradient(180deg,rgba(0,0,0,.22) 0%,rgba(0,0,0,.55) 100%)}
 .lp .has-photo{color:#fff}
-.lp .has-photo .btn.outline{color:#fff;border-color:#fff}
+.lp .has-photo .kick{color:#e4e0ff;font-weight:600}
+.lp .has-photo h1{text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.lp .has-photo .btn.outline{color:#fff;border-color:rgba(255,255,255,.85);background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
+.lp .has-photo .btn.outline:hover{background:rgba(255,255,255,.16);border-color:#fff}
 .lp .has-photo .btn.dark{background:#fff;color:#000;border-color:#fff}
-.lp .has-photo .lead,.lp .has-photo .login{color:#fff}
-.lp .hero-in{position:relative;padding:64px clamp(24px,6vw,72px);max-width:680px}
+.lp .has-photo .btn.dark:hover{background:#efecff;border-color:#efecff}
+.lp .has-photo .lead,.lp .has-photo .login{color:rgba(255,255,255,.92)}
+.lp .has-photo .login a{color:#e4e0ff;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.lp .hero-in{position:relative;z-index:1;padding:64px clamp(24px,6vw,72px);max-width:680px}
 .lp .hero-in .kick{font-size:17px;margin:0 0 8px}
 .lp .hero-in h1{margin-bottom:28px}
 .lp .hero-in .lead{font-size:18px;margin-bottom:32px}
