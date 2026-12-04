@@ -149,7 +149,7 @@ export default function AttendanceView() {
                     <td>
                       <b>{c.workerName}</b>
                       <div style={{ fontSize: "12px", color: "var(--muted)", display: "flex", alignItems: "center", gap: "4px" }}>
-                        <span className="ms" style={{ fontSize: "13px" }}>call</span> {c.workerPhone}
+                        <span className="ms" style={{ fontSize: "13px" }}>location_on</span> {c.workerCity} · Verified Crew
                       </div>
                     </td>
                     <td>

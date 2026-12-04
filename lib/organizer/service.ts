@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/db";
 import { geocodeWithPhoton, notifyNearbyWorkersForEvent } from "@/lib/location";
-import { evaluateOrganizerPaymentDiscipline } from "@/lib/discipline";
 import type {
   OrganizerDashboardData,
   OrganizerProfileData,
@@ -138,15 +137,15 @@ export async function getOrganizerDashboardData(userId: string): Promise<Organiz
         wageType: a.eventJob.wageType,
         workerId: a.workerId,
         workerName: a.worker.name,
-        workerEmail: a.worker.email,
-        workerPhone: wp?.phone || "–",
+        workerEmail: "Managed by CrewHub",
+        workerPhone: "Protected",
         workerCity: wp?.city || "–",
         workerSkills: skills,
         status: a.status as "CONFIRMED" | "WAITLISTED" | "CANCELLED" | "REJECTED",
         isSubstitute: a.isSubstitute ?? false,
         waitlistPosition: a.waitlistPosition,
         createdAt: a.createdAt.toISOString(),
-        workerUpi: wp?.upi || null,
+        workerUpi: null,
         attendance: a.attendance
           ? {
               id: a.attendance.id,
@@ -188,32 +187,23 @@ export async function getOrganizerDashboardData(userId: string): Promise<Organiz
     if (ev.status === "DRAFT") draftEvents++;
     totalVacancies += ev.totalVacancies;
     if (ev.platformFee && ev.platformFee.status === "PENDING") {
-      platformFeeDue += ev.platformFee.feeAmount;
+      platformFeeDue += ev.platformFee.baseAmount + ev.platformFee.feeAmount;
     }
     for (const j of ev.jobs) {
       totalPayout += j.vacancies * j.wage;
     }
   }
 
-  const nowTime = new Date();
   for (const app of applicants) {
     if (app.status === "CONFIRMED") {
       confirmedWorkers++;
       if (!app.payment || app.payment.status === "PENDING") {
         pendingPaymentsCount++;
       }
-      if (
-        app.payment &&
-        (app.payment.status === "PENDING" || app.payment.status === "DISPUTED") &&
-        app.payment.deadlineAt &&
-        new Date(app.payment.deadlineAt) < nowTime
-      ) {
-        overduePaymentsCount++;
-      }
     }
   }
 
-  const isRestricted = overduePaymentsCount > 0;
+  const isRestricted = false;
 
   const stats: OrganizerStats = {
     totalEvents: events.length,
@@ -281,11 +271,14 @@ export async function createOrganizerEvent(userId: string, input: CreateEventInp
   });
 
   const feeAmount = Math.round(totalPayout * 0.1);
+  const totalUpfrontAmount = totalPayout + feeAmount;
   const feeReceipt = input.platformFeeReceipt?.trim();
 
-  // If publishing, require the 10% platform fee payment reference
-  if (input.status === "PUBLISHED" && feeAmount > 0 && !feeReceipt) {
-    throw new Error("Please pay the 10% platform fee and provide the UPI reference before publishing the event.");
+  // If publishing, require upfront escrow + 10% platform fee payment reference to CrewHub Admin
+  if (input.status === "PUBLISHED" && totalUpfrontAmount > 0 && !feeReceipt) {
+    throw new Error(
+      `Please transfer the event escrow + 10% platform fee (₹${totalUpfrontAmount.toLocaleString("en-IN")}) to CrewHub Admin UPI and provide the transaction reference before publishing.`
+    );
   }
 
   const feeStatus = feeReceipt ? "PAID" : "PENDING";
@@ -366,9 +359,10 @@ export async function updateEventStatus(
     }
   }
 
-  if (status === "PUBLISHED" && ev.platformFee && ev.platformFee.status !== "PAID") {
+  if (status === "PUBLISHED" && ev.platformFee && ev.platformFee.status !== "PAID" && ev.platformFee.status !== "WAIVED") {
     if (!receiptRef?.trim()) {
-      throw new Error("Platform fee payment reference is required to publish this event.");
+      const dueTotal = Number(ev.platformFee.baseAmount) + Number(ev.platformFee.feeAmount);
+      throw new Error(`Event payroll escrow + 10% fee payment (₹${dueTotal.toLocaleString("en-IN")}) is required to publish this event.`);
     }
     await prisma.platformFee.update({
       where: { id: ev.platformFee.id },
@@ -503,13 +497,13 @@ export async function updateAttendance(
       });
     }
 
-    // In-app notification to organizer (24h window notice)
+    // In-app notification to organizer (Admin payout initiated)
     await prisma.notification.create({
       data: {
         userId: organizerId,
         type: "PAYMENT_DEADLINE",
-        title: "24-Hour Wage Payment Window Started",
-        body: `Worker ${app.worker.name} checked out from ${app.event.title}. You have 24 hours to transfer ₹${wageAmount} via UPI directly without any deductions.`,
+        title: "Volunteer Checked Out — Admin Payout Queued",
+        body: `Worker ${app.worker.name} checked out from ${app.event.title}. CrewHub Admin will process their ₹${wageAmount} payout from your funded event escrow within 24 hours.`,
         link: "/organizer?tab=payments",
       },
     });
@@ -519,8 +513,8 @@ export async function updateAttendance(
       data: {
         userId: app.workerId,
         type: "PAYMENT_DEADLINE",
-        title: "Checked Out - Wage Settlement Window Started",
-        body: `You checked out from ${app.event.title}. The organizer has 24 hours to transfer your agreed wage of ₹${wageAmount} directly via UPI.`,
+        title: "Checked Out - Admin Payout Window Started",
+        body: `You checked out from ${app.event.title}. CrewHub Admin will transfer your agreed wage of ₹${wageAmount} via UPI within 24 hours.`,
         link: "/worker/payments",
       },
     });
@@ -529,21 +523,13 @@ export async function updateAttendance(
   return attendance;
 }
 
-export async function checkOrganizerRestrictions(organizerId: string): Promise<{
+export async function checkOrganizerRestrictions(_organizerId: string): Promise<{
   isRestricted: boolean;
   overdueCount: number;
 }> {
-  const overdueCount = await (prisma.workerPayment.count as any)({
-    where: {
-      application: { event: { organizerId } },
-      status: { in: ["PENDING", "DISPUTED"] },
-      deadlineAt: { lt: new Date() },
-    },
-  });
-
   return {
-    isRestricted: overdueCount > 0,
-    overdueCount,
+    isRestricted: false,
+    overdueCount: 0,
   };
 }
 
@@ -570,76 +556,46 @@ export async function processPaymentRemindersAndOverdue(organizerId?: string) {
     },
   });
 
+  if (payments.length === 0) return;
+
+  const adminUsers = await prisma.user.findMany({
+    where: { role: "ADMIN", status: "ACTIVE" },
+    select: { id: true },
+  });
+
   for (const pay of (payments as any[])) {
     const deadline = pay.deadlineAt ? new Date(pay.deadlineAt) : null;
     if (!deadline) continue;
 
-    // 1. Check for OVERDUE (deadline passed & not notified overdue yet)
+    // 1. Check for OVERDUE Admin Payout (deadline passed & not notified overdue yet)
     if (now > deadline && !pay.overdueNotifiedAt) {
       await (prisma.workerPayment.update as any)({
         where: { id: pay.id },
         data: { overdueNotifiedAt: now },
       });
 
-      // Organizer alert: account restricted
-      await prisma.notification.create({
-        data: {
-          userId: pay.application?.event?.organizerId,
-          type: "PAYMENT_OVERDUE",
-          title: "Overdue Worker Payment - Account Restricted",
-          body: `24-hour payment deadline passed for worker ${pay.application?.worker?.name} (₹${pay.amount}) on "${pay.application?.event?.title}". Event publishing is paused until settled.`,
-          link: "/organizer?tab=payments",
-        },
-      });
+      for (const adm of adminUsers) {
+        await prisma.notification.create({
+          data: {
+            userId: adm.id,
+            type: "PAYMENT_OVERDUE",
+            title: "Overdue Volunteer Payout Due",
+            body: `24-hour payout SLA passed for ${pay.application?.worker?.name} (₹${pay.amount}) on "${pay.application?.event?.title}". Disburse via UPI from Admin Payouts.`,
+            link: "/admin?tab=finance",
+          },
+        });
+      }
 
-      // Worker alert
+      // Worker reassurance alert
       await prisma.notification.create({
         data: {
           userId: pay.application?.workerId,
           type: "PAYMENT_OVERDUE",
-          title: "Payment Overdue Alert",
-          body: `The 24-hour deadline for your payout of ₹${pay.amount} for "${pay.application?.event?.title}" has elapsed. CrewHub team has restricted organizer actions until settled.`,
+          title: "Payout Escalated to CrewHub Admin",
+          body: `Your payout of ₹${pay.amount} for "${pay.application?.event?.title}" has been prioritized in the CrewHub Admin payout queue.`,
           link: "/worker/payments",
         },
       });
-
-      // Check organizer payment discipline: if 2+ overdue payments, auto-suspend organizer
-      const orgId = pay.application?.event?.organizerId;
-      if (orgId) {
-        const totalOverdue = await (prisma.workerPayment.count as any)({
-          where: {
-            status: { in: ["PENDING", "DISPUTED"] },
-            deadlineAt: { lt: now },
-            application: { event: { organizerId: orgId } },
-          },
-        });
-
-        const discipline = evaluateOrganizerPaymentDiscipline(totalOverdue);
-
-        if (discipline.shouldSuspend) {
-          const orgUser = await prisma.user.findUnique({
-            where: { id: orgId },
-            select: { id: true, status: true },
-          });
-
-          if (orgUser && orgUser.status === "ACTIVE") {
-            await prisma.user.update({
-              where: { id: orgId },
-              data: { status: "SUSPENDED" },
-            });
-
-            await prisma.notification.create({
-              data: {
-                userId: orgId,
-                type: "ACCOUNT_SUSPENDED",
-                title: "Account Suspended: Overdue Payments Policy",
-                body: discipline.suspensionNotice || `You have ${totalOverdue} overdue worker payouts past the 24-hour deadline. Your organizer account has been automatically suspended.`,
-                link: "/organizer?tab=payments",
-              },
-            });
-          }
-        }
-      }
     }
     // 2. Check for URGENT REMINDER (<= 6 hours left & not reminded yet)
     else if (now <= deadline && !pay.remindedAt) {
@@ -650,15 +606,17 @@ export async function processPaymentRemindersAndOverdue(organizerId?: string) {
           data: { remindedAt: now },
         });
 
-        await prisma.notification.create({
-          data: {
-            userId: pay.application?.event?.organizerId,
-            type: "PAYMENT_REMINDER",
-            title: `Urgent: ${hoursRemaining}h Left to Settle Worker Wage`,
-            body: `Only ${hoursRemaining} hours remaining before deadline for worker ${pay.application?.worker?.name} (₹${pay.amount}) on "${pay.application?.event?.title}". Pay via UPI directly to avoid account restrictions.`,
-            link: "/organizer?tab=payments",
-          },
-        });
+        for (const adm of adminUsers) {
+          await prisma.notification.create({
+            data: {
+              userId: adm.id,
+              type: "PAYMENT_REMINDER",
+              title: `Urgent: ${hoursRemaining}h Left for Admin Volunteer Payout`,
+              body: `${hoursRemaining}h remaining to disburse ₹${pay.amount} to ${pay.application?.worker?.name} for "${pay.application?.event?.title}".`,
+              link: "/admin?tab=finance",
+            },
+          });
+        }
       }
     }
   }

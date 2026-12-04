@@ -10,13 +10,17 @@ export default function OverviewView() {
   const { stats, events, applicants, profile } = data;
 
   const handlePublishDraft = (ev: typeof events[0]) => {
-    const fee = ev.platformFee ? ev.platformFee.feeAmount : Math.round(ev.totalVacancies * 50);
+    const baseWages = ev.platformFee
+      ? ev.platformFee.baseAmount
+      : ev.jobs.reduce((acc, j) => acc + j.vacancies * j.wage, 0);
+    const fee = ev.platformFee ? ev.platformFee.feeAmount : Math.round(baseWages * 0.1);
+    const totalPayable = baseWages + fee;
     ask({
-      title: "Publish Event & Settle 10% Platform Fee",
-      body: `To publish "${ev.title}", transfer the 10% CrewHub service fee of ₹${fee.toLocaleString("en-IN")} to crewhub.admin@okaxis. Enter your UPI Transaction Reference / UTR Number:`,
+      title: "Fund Event Escrow & Publish",
+      body: `To publish "${ev.title}", transfer ₹${totalPayable.toLocaleString("en-IN")} (₹${baseWages.toLocaleString("en-IN")} crew wage escrow + ₹${fee.toLocaleString("en-IN")} 10% platform fee) to crewhub.admin@okaxis. CrewHub Admin pays volunteers directly after checkout. Enter your UPI Transaction Reference / UTR:`,
       input: "e.g. 432109876543 or UTR-...",
       defaultValue: `UTR-${Date.now().toString().slice(-8)}`,
-      yes: "Pay & Publish Event",
+      yes: "Fund & Publish Event",
       onYes: async (utr) => {
         if (!utr?.trim()) return;
         await updateEventStatus(ev.id, "PUBLISHED", utr.trim());
@@ -28,7 +32,7 @@ export default function OverviewView() {
     { label: "Active Events", val: stats.activeEvents, icon: "event_available", bg: "var(--lav)" },
     { label: "Confirmed Crew", val: stats.confirmedWorkers, icon: "how_to_reg", bg: "var(--mint)" },
     { label: "Total Applications", val: stats.totalApplicants, icon: "group", bg: "var(--sky)" },
-    { label: "Pending Settlements", val: stats.pendingPaymentsCount, icon: "hourglass_top", bg: "var(--butter)" },
+    { label: "Admin Payout Queue", val: stats.pendingPaymentsCount, icon: "hourglass_top", bg: "var(--butter)" },
   ];
 
   return (
@@ -325,7 +329,7 @@ export default function OverviewView() {
                   <tr key={app.id}>
                     <td>
                       <b>{app.workerName}</b>
-                      <div style={{ fontSize: "12px", color: "var(--muted)" }}>{app.workerEmail}</div>
+                      <div style={{ fontSize: "12px", color: "var(--muted)" }}>CrewHub Verified Volunteer</div>
                     </td>
                     <td>{app.eventTitle}</td>
                     <td><b>{app.jobName}</b> (₹{app.wage})</td>

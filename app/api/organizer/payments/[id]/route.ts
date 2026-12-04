@@ -1,12 +1,12 @@
-import { handle, json, requireUser } from "@/lib/api";
-import { recordWorkerPayment } from "@/lib/organizer/service";
+import { ApiError, handle, requireUser } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-export const POST = handle(async (req, { params }) => {
-  const user = await requireUser(["ORGANIZER"]);
-  const { id } = await (params as any);
-  const body = await req.json();
-  const updated = await recordWorkerPayment(user.id, id, body.upiReference);
-  return json({ success: true, payment: updated });
+export const POST = handle(async () => {
+  await requireUser(["ORGANIZER"]);
+  throw new ApiError(
+    403,
+    "Direct organizer-to-volunteer payments are disabled. CrewHub Admin disburses all volunteer payouts from your funded event escrow.",
+    "direct_payment_disabled"
+  );
 });

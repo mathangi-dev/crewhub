@@ -12,15 +12,15 @@
 **CrewHub** is an on-demand event workforce management platform connecting event organizers with qualified temporary staff (crew & volunteers). 
 
 ### Key Pillars & Business Rules:
-1. **10% Platform Fee**: Organizers pay a mandatory 10% platform fee calculated on the total worker wage budget before publishing an event.
-2. **Direct UPI Worker Settlements**: Organizers pay workers directly via UPI (Zero deductions / no platform cuts from wages) and record the transaction UTR number.
-3. **Individual 24-Hour Payment Deadline**: Triggered automatically when an organizer marks a worker as **Checked Out** after shift completion.
-4. **Reliability & Discipline Policy**:
+1. **Upfront Event Escrow & 10% Platform Fee**: Organizers pay 100% of primary crew wages (into CrewHub Escrow) **plus** a 10% platform fee to CrewHub Admin before publishing an event.
+2. **Admin-to-Volunteer Direct UPI Payouts**: CrewHub Admin pays every verified volunteer directly via UPI after check-out (zero deductions from worker wages) and records the transaction UTR.
+3. **Anti-Bypass Contact Privacy**: Organizers do not see volunteer personal phone numbers, emails, or UPI IDs, and volunteers do not see organizer phone/email publicly — eliminating off-platform poaching.
+4. **Individual 24-Hour Payout SLA**: Triggered automatically when an organizer marks a volunteer as **Checked Out** after shift completion.
+5. **Reliability & Discipline Policy**:
    - **Volunteers**: 3 shift cancellations trigger a warning alert; 5 shift cancellations trigger **automatic account suspension**.
-   - **Organizers**: Overdue worker wages (> 24 hours) automatically restrict event publishing and can lead to account suspension.
-5. **Substitute Worker Support**: Every event role includes a backup substitute section. Substitutes are paid only if called in to work.
-6. **Event Selector Capsule Bar**: Organizers can filter confirmed crew, financial summaries, and UPI payouts by individual events or across all events.
-7. **Mobile & Device Responsiveness**: Universal adaptive styling down to 320px mobile displays.
+6. **Substitute Worker Support**: Every event role includes a backup substitute section. Substitutes are paid only if called in to work.
+7. **Event Selector Capsule Bar**: Organizers and Admins can filter crew, funding, and volunteer payouts by individual events or across all events.
+8. **Mobile & Device Responsiveness**: Universal adaptive styling down to 320px mobile displays.
 
 ---
 
@@ -57,8 +57,8 @@ Open your browser at: **`http://localhost:3000`**
 | Role | Email | Password | Primary Purpose |
 | :--- | :--- | :--- | :--- |
 | **Volunteer (Worker)** | `volunteer@crewhub.demo` | `Volunteer@123` | Browsing, applying, substitute roles, attendance check-in, tracking UPI wage payouts, raising disputes. |
-| **Event Organizer** | `organizer@crewhub.demo` | `Organizer@123` | Creating events, paying 10% platform fee, crew selection, checking out crew, direct UPI payouts, filtering by event. |
-| **Super Admin** | `admin@crewhub.demo` | `Admin@123` | Financial audit, monitoring overdue wages, resolving disputes, manual/auto user suspensions. |
+| **Event Organizer** | `organizer@crewhub.demo` | `Organizer@123` | Creating events, funding escrow + 10% platform fee on publish, crew selection, checking out crew, tracking Admin payout status. |
+| **Super Admin** | `admin@crewhub.demo` | `Admin@123` | Verifying organizer escrow deposits, paying out all volunteers via UPI QR, resolving disputes, user governance. |
 
 > **Note**: You can also register fresh accounts anytime at `http://localhost:3000/register` to test new user flows.
 
@@ -68,14 +68,14 @@ Open your browser at: **`http://localhost:3000`**
 
 ```mermaid
 flowchart TD
-    A["1. Organizer Creates Event<br/>(Roles + Substitutes)"] --> B["2. Organizer Pays 10% Platform Fee<br/>(Calculated on Total Wages)"]
+    A["1. Organizer Creates Event<br/>(Roles + Substitutes)"] --> B["2. Organizer Funds Escrow + 10% Fee<br/>(Pays CrewHub Admin Upfront on Publish)"]
     B --> C["3. Event Becomes PUBLISHED"]
-    C --> D["4. Volunteer Browses & Applies<br/>(Primary or Substitute)"]
+    C --> D["4. Volunteer Browses & Applies<br/>(Contacts Masked Off-Platform)"]
     D --> E["5. Organizer Confirms Crew<br/>(Assigns Positions)"]
-    E --> F["6. Event Day: Check-In & Check-Out<br/>(Check-Out Starts 24h Timer)"]
-    F --> G["7. Direct UPI Payment<br/>(Organizer pays 100% wages + enters UTR)"]
+    E --> F["6. Event Day: Check-In & Check-Out<br/>(Check-Out Queues Volunteer for Payout)"]
+    F --> G["7. Admin Direct UPI Payout<br/>(Admin pays 100% wages to Volunteer + UTR)"]
     G --> H["8. Volunteer Confirms Receipt<br/>(Or Raises Dispute)"]
-    H --> I["9. Admin Oversight<br/>(Audit Fees, Overdues & Discipline)"]
+    H --> I["9. Organizer & Admin Audit<br/>(Escrow Verified, Payouts Settled)"]
 ```
 
 ---
@@ -124,34 +124,28 @@ flowchart TD
 
 ### Suite 3: Event Organizer Workflows (`/organizer`)
 
-#### A. Event Creation & 10% Platform Fee Gate
+#### A. Event Creation & Upfront Escrow + 10% Fee Gate
 | Test ID | Test Scenario | Steps to Execute | Expected Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- |
 | **TC-ORG-01** | "+ New Event" Button Styling | 1. Go to `/organizer?tab=overview`<br/>2. Inspect the "+ New Event" capsule button | Clean pill design (`#111111`), text has **no underline** under any state (normal, hover, active). | [ ] |
-| **TC-ORG-02** | Create Event with Substitute Roles | 1. Click "+ New Event" or go to `/organizer?tab=create`<br/>2. Fill Event Title, Category, City, Venue, Dates<br/>3. Add a Job Role (e.g. "Stage Support", 5 vacancies, ₹500/day)<br/>4. Specify backup substitute capacity (e.g. 2 backup spots)<br/>5. Save as Draft | Event saved with status `DRAFT`. Total wage budget is calculated accurately (`5 * 500 = ₹2,500`). | [ ] |
-| **TC-ORG-03** | **10% Platform Fee Calculation** | 1. Attempt to publish the draft event | System prompts for 10% Platform Fee: ₹250 (10% of ₹2,500 total worker wage budget). Event cannot be published without fee settlement. | [ ] |
-| **TC-ORG-04** | Pay 10% Platform Fee Modal | 1. Click "Pay 10% Platform Fee"<br/>2. Modal displays dynamic QR code & UPI VPA<br/>3. Enter simulated UTR (e.g. `PLATFORM123456`)<br/>4. Confirm | Platform fee status changes to `PAID`. Event status changes from `DRAFT` to `PUBLISHED` and becomes visible to volunteers. | [ ] |
+| **TC-ORG-02** | Create Event with Substitute Roles | 1. Click "+ New Event" or go to `/organizer?tab=create`<br/>2. Fill Event Title, Category, City, Venue, Dates<br/>3. Add a Job Role (e.g. "Stage Support", 5 vacancies, ₹500/day)<br/>4. Specify backup substitute capacity (e.g. 2 backup spots)<br/>5. Save as Draft | Event saved with status `DRAFT`. Total wage escrow is `5 * 500 = ₹2,500`, 10% fee is `₹250`, total upfront deposit = `₹2,750`. | [ ] |
+| **TC-ORG-03** | **Upfront Escrow + Fee Gate** | 1. Attempt to publish the draft event or create as Published | Modal prompts for **₹2,750** (`₹2,500` payroll escrow + `₹250` platform fee) with live Admin UPI QR code & UTR input before publishing. | [ ] |
+| **TC-ORG-04** | Fund & Publish Event | 1. Enter UPI UTR (or click "Autofill Demo UTR")<br/>2. Click "Verify Payment & Publish Event" | Funding status is saved as `PAID` (`ESCROW FUNDED`). Event becomes `PUBLISHED` and visible to volunteers. | [ ] |
 
-#### B. Crew Management & Attendance
+#### B. Crew Management, Privacy & Attendance
 | Test ID | Test Scenario | Steps to Execute | Expected Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-ORG-05** | Review Crew Applicants | 1. Go to `/organizer?tab=crew`<br/>2. Filter by event | Shows list of applied workers with skills, phone, and rating. | [ ] |
-| **TC-ORG-06** | Confirm / Accept Volunteers | 1. Click "Accept" / "Confirm" on an applicant | Applicant status changes to `CONFIRMED`. Worker receives confirmation notification. | [ ] |
-| **TC-ORG-07** | Substitute Activation | 1. If a primary worker cancels or fails to show up, activate a confirmed substitute | Substitute receives assignment notification; position is transferred. | [ ] |
-| **TC-ORG-08** | Mark Check-In | 1. Go to `/organizer?tab=attendance`<br/>2. Select event<br/>3. Click "Check-In" next to a confirmed worker | Worker attendance status changes to `CHECKED_IN` with timestamp. | [ ] |
-| **TC-ORG-09** | **Mark Check-Out & 24h Timer Trigger** | 1. On a checked-in worker, click "Check-Out" | Worker status becomes `CHECKED_OUT`. **Crucial**: Starts individual 24-hour payment deadline countdown for this worker. | [ ] |
+| **TC-ORG-05** | **Anti-Bypass Contact Masking** | 1. Go to `/organizer?tab=crew` and `/organizer?tab=attendance` | Organizer sees Volunteer Name, City, Skills, and Role — personal Phone, Email, and UPI ID are hidden (`Contact & payout managed via CrewHub`). | [ ] |
+| **TC-ORG-06** | Confirm / Accept Volunteers | 1. Click "Confirm" on an applicant | Applicant status changes to `CONFIRMED`. Worker receives confirmation notification. | [ ] |
+| **TC-ORG-07** | Substitute Activation | 1. If a primary worker cancels or fails to show up, confirm a standby substitute | Substitute receives assignment notification. | [ ] |
+| **TC-ORG-08** | Mark Check-In | 1. Go to `/organizer?tab=attendance`<br/>2. Select event<br/>3. Click "Check In" next to a confirmed worker | Worker attendance status changes to `CHECKED_IN` with timestamp. | [ ] |
+| **TC-ORG-09** | **Mark Check-Out & Queue Admin Payout** | 1. On a checked-in worker, click "Check Out" | Worker status becomes `CHECKED_OUT`. Queues the volunteer in the Admin Payout Console for 24-hour payout SLA. | [ ] |
 
-#### C. Payments, Event Filter Capsule Bar & Direct UPI Settlements
+#### C. Event Escrow Ledger & Admin Payout Tracker
 | Test ID | Test Scenario | Steps to Execute | Expected Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-ORG-10** | **Event Selector Capsule Filter Bar** | 1. Go to `/organizer?tab=payments`<br/>2. Observe capsule bar pills: `All Events`, `Music Concert (1/10)`, `Trade Expo (0/10)`, `Comedy Night (0/3)`, `Rooftop Party (0/6)` | Capsule bar displays all events with confirmed crew counts in Joby-style pills. | [ ] |
-| **TC-ORG-11** | Filter Workers by Event | 1. Click on "Music Concert"<br/>2. Verify worker table and summary strip | Worker table shows **only** volunteers for Music Concert. Summary strip updates to Music Concert's wage budget, settled, and pending amounts. | [ ] |
-| **TC-ORG-12** | Quick Shortcut from Overview | 1. Go to `/organizer?tab=overview`<br/>2. On an event card, click the "Payments" button | Directly opens `/organizer?tab=payments&eventId=<id>` with that event pre-selected in the capsule bar. | [ ] |
-| **TC-ORG-13** | Direct 1-Click UPI Payment Modal | 1. On a pending worker row, click "Pay via UPI"<br/>2. Inspect modal | Displays dynamic QR code, Worker Name, UPI ID (`volunteer@oksbi`), and exact wage amount (100% full wage, zero deductions). | [ ] |
-| **TC-ORG-14** | Record UTR & Settlement | 1. In payment modal, enter 12-digit UTR (e.g. `UPI8839201948`)<br/>2. Click "Confirm Settlement" | Payment status changes to `RECORDED`. Worker is notified to confirm receipt. Settled counter updates. | [ ] |
-| **TC-ORG-15** | 24-Hour Overdue Enforcement | 1. Check an event where check-out occurred > 24 hours ago and payment is still pending | Worker row displays `"OVERDUE"` badge with hours overdue. Organizer receives overdue warning. | [ ] |
-| **TC-ORG-16** | Overdue Publishing Lockout | 1. With an active overdue payment, attempt to create/publish a new event | Organizer is blocked with policy warning: *"Publishing restricted due to unsettled overdue worker payments."* | [ ] |
-| **TC-ORG-17** | Platform Fees Sub-Tab | 1. Click "Platform Fees (10%)" sub-tab in Payments view | Lists all 10% platform fees per event, base wage budget, fee amount, status (`PAID` / `PENDING`), and UTR receipt. | [ ] |
+| **TC-ORG-10** | Event Funding & Escrow Tab | 1. Go to `/organizer?tab=payments`<br/>2. Inspect `Event Funding & Escrow` tab | Lists Crew Payroll Escrow, 10% Platform Fee, Total Deposited, and UTR Reference per event. | [ ] |
+| **TC-ORG-11** | Admin Volunteer Payout Status Sub-Tab | 1. Click `Admin Volunteer Payout Status` sub-tab<br/>2. Filter by event capsule pills | Shows read-only payout tracking (`Handled by Admin` / `Sent by Admin` / `Settled`) with NO volunteer UPI or direct pay buttons. | [ ] |
 
 ---
 
@@ -159,13 +153,13 @@ flowchart TD
 
 | Test ID | Test Scenario | Steps to Execute | Expected Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-ADM-01** | Platform Fee Monitoring | 1. Go to `/admin`<br/>2. Check Platform Fees Ledger | Displays total platform fee revenue collected, pending fees, and individual event receipts. | [ ] |
-| **TC-ADM-02** | Worker Payouts & Overdue Monitor | 1. Navigate to Overdue Settlements section | Lists all overdue payments past 24 hours, organizer contact info, worker UPI ID, and hours overdue. | [ ] |
-| **TC-ADM-03** | Dispute Resolution Center | 1. Navigate to Disputes section<br/>2. Select a disputed payment<br/>3. Review worker dispute note & organizer UTR<br/>4. Click "Resolve Dispute" | Admin can mark dispute resolved or override status; logs dispute resolution note. | [ ] |
-| **TC-ADM-04** | Volunteer Cancellation Audit | 1. Go to Volunteers tab<br/>2. Inspect cancellation counters | Displays each volunteer's cancellation count. Flags workers with 3+ cancellations (Warning sent) and 5 cancellations (Auto-Suspended). | [ ] |
-| **TC-ADM-05** | Manual User Suspension / Reactivation | 1. In Volunteers or Organizers list, find a user<br/>2. Click "Suspend"<br/>3. Enter reason (e.g. "Fraudulent UTR submission")<br/>4. Confirm | User status flips to `SUSPENDED`. Reason is recorded. User is immediately barred from logging in. Click "Reactivate" restores `ACTIVE` status. | [ ] |
-| **TC-ADM-06** | Event Moderation | 1. Go to Events tab<br/>2. Filter by status (`PUBLISHED`, `DRAFT`, `SUSPENDED`)<br/>3. Click "Suspend Event" and provide reason | Event is marked `SUSPENDED` and hidden from public search. | [ ] |
-| **TC-ADM-07** | Support Tickets | 1. Go to Tickets section<br/>2. Open a submitted inquiry<br/>3. Change status (`RESOLVED`, `CLOSED`) | Ticket status updates and timestamps are saved. | [ ] |
+| **TC-ADM-01** | Escrow & Platform Fee Audit | 1. Go to `/admin?tab=finance`<br/>2. Click `Organizer Event Funding` sub-tab | Displays total Escrow Held (`baseAmount`), 10% Fee Collected, Pending Deposits, and UTR receipts. | [ ] |
+| **TC-ADM-02** | **Admin Pay Out Volunteer (UPI QR Modal)** | 1. Under `/admin?tab=finance` -> `Volunteer Payouts`, find a checked-out volunteer<br/>2. Verify `Escrow Funded ✓` badge and Volunteer's Real UPI ID<br/>3. Click `Pay Volunteer (UPI)`<br/>4. Scan QR or enter UTR and submit | Generates live UPI QR for 100% of worker's wage, records UTR, sets status to `RECORDED`, and notifies volunteer immediately. | [ ] |
+| **TC-ADM-03** | Dispute Resolution Center | 1. Navigate to `/admin?tab=support`<br/>2. Select a disputed or overdue payout<br/>3. Click "Resolve Dispute" or "Pay via UPI" | Admin can disburse/resolve disputes and confirm payout completion. | [ ] |
+| **TC-ADM-04** | Volunteer Cancellation Audit | 1. Go to Users -> Volunteers tab | Displays cancellation counters (`3/5 Warning`, `5/5 Auto-Suspended`). | [ ] |
+| **TC-ADM-05** | Manual User Suspension / Reactivation | 1. Click "Suspend" / "Reactivate" on any user | Account status updates cleanly with notification. | [ ] |
+| **TC-ADM-06** | Event Moderation | 1. Go to `/admin?tab=events`<br/>2. Suspend or publish an event | Event status updates immediately. | [ ] |
+| **TC-ADM-07** | Support Tickets | 1. Go to `/admin?tab=support`<br/>2. Update ticket status (`IN_PROGRESS`, `RESOLVED`) | Ticket status updates and saves. | [ ] |
 
 ---
 
@@ -243,14 +237,14 @@ When logging an issue found during testing, please use this standardized format:
 Before releasing or delivering the build, verify all items:
 
 - [ ] All 3 roles can log in and log out smoothly.
-- [ ] 10% Platform fee is calculated accurately and collected prior to event publishing.
+- [ ] Upfront Payroll Escrow + 10% Platform Fee is calculated accurately and collected prior to event publishing.
+- [ ] Personal phone numbers, emails, and UPI IDs are masked from Organizers to prevent off-platform bypass.
 - [ ] Substitute worker section displays clear standby payment rules.
-- [ ] Worker Check-Out initiates the 24-hour countdown timer.
-- [ ] Organizer can filter crew and payouts by clicking pills in the Event Selector Capsule Bar.
-- [ ] Direct UPI payout modal generates dynamic QR and pre-fills 100% of the worker's wage.
-- [ ] Entering UTR updates payment to `RECORDED`, and worker can confirm or dispute.
+- [ ] Worker Check-Out initiates the 24-hour Admin payout SLA countdown.
+- [ ] Organizer can track escrow funding and Admin volunteer payout statuses by event pills.
+- [ ] Admin can pay any volunteer directly via dynamic UPI QR modal under `/admin?tab=finance` -> `Volunteer Payouts`.
+- [ ] Entering UTR updates payment to `RECORDED`, and worker can confirm receipt or dispute.
 - [ ] 3 volunteer cancellations trigger a warning alert; 5 cancellations trigger auto-suspension.
-- [ ] Organizers with overdue payments are blocked from publishing new events.
-- [ ] Admin can view platform fees, resolve disputes, and manually suspend/reactivate users.
+- [ ] Admin can view escrow/fees, resolve disputes, and manually suspend/reactivate users.
 - [ ] Mobile viewports (down to 320px) show no horizontal body overflow.
 - [ ] `npm test` passes with 18/18 tests green and `npx tsc --noEmit` exits with 0 errors.

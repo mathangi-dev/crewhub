@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useOrganizer } from "../OrganizerProvider";
 import type { CreateEventInput } from "@/lib/organizer/types";
 import { ALL_EVENT_ROLES, filterRoles, EVENT_ROLE_CATEGORIES } from "@/lib/constants/eventRoles";
+import { generateUpiPayload, getUpiQrCodeUrl, getUpiDeepLinks } from "@/lib/payments/upi";
 
 const CATEGORIES = [
   "Concert",
@@ -342,7 +343,7 @@ export default function CreateEventView() {
   const handleCreateButtonClick = () => {
     if (!validateForm()) return;
 
-    if (status === "PUBLISHED" && platformFee > 0) {
+    if (status === "PUBLISHED" && totalBudget > 0) {
       setFeeUtrInput("");
       setPaymentError(null);
       setShowPaymentModal(true);
@@ -371,16 +372,15 @@ export default function CreateEventView() {
     deadlineDate.setDate(deadlineDate.getDate() - 1);
     const deadlineIso = deadlineDate.toISOString();
 
-    // Construct enriched description with contact info & address
+    // Construct enriched description with venue desk info only (never expose private phone/email publicly)
     const fullLocation = address ? `${venue}, ${address}` : venue;
     let fullDescription = description.trim();
 
     const contactSection = [
-      `\n\n--- Coordinator & Contact Info ---`,
-      contactName ? `Coordinator: ${contactName}` : null,
-      contactPhone ? `Phone: ${contactPhone}` : null,
-      contactEmail ? `Email: ${contactEmail}` : null,
+      `\n\n--- On-Site Check-In & Desk Info ---`,
+      contactName ? `Venue Desk Lead: ${contactName}` : null,
       contactNotes ? `On-site note: ${contactNotes}` : null,
+      `Support: Managed through CrewHub Admin Dispatch`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -974,10 +974,10 @@ export default function CreateEventView() {
           <div className="panel org-panel" style={{ marginTop: "24px" }}>
             <div className="org-section-title">
               <span className="ms">contact_phone</span>
-              <h3>5. Contact Information</h3>
+              <h3>5. Organizer & Venue Desk Info</h3>
             </div>
             <p style={{ color: "var(--muted)", fontSize: "13px", margin: "-12px 0 16px" }}>
-              Provide coordinator details so confirmed crew members know who to contact on event day.
+              Phone & email stay private with CrewHub Admin for verification and coordination (never shared directly with volunteers to prevent off-platform bypass).
             </p>
 
             <div className="form-row-3">
@@ -1073,9 +1073,12 @@ export default function CreateEventView() {
               </div>
               <div className="cost-divider" />
               <div className="cost-row total">
-                <span>Total Estimated Budget</span>
+                <span>Total Upfront Deposit to Publish</span>
                 <span className="total-val">₹{totalBudget.toLocaleString("en-IN")}</span>
               </div>
+              <p style={{ fontSize: "11.5px", color: "var(--muted)", margin: "6px 0 0", lineHeight: 1.4 }}>
+                Paid to CrewHub Escrow on publish. CrewHub Admin pays all verified volunteers directly after event check-out.
+              </p>
             </div>
 
             {/* Event Status Selector In Side Panel */}
@@ -1122,16 +1125,16 @@ export default function CreateEventView() {
               </div>
               <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "6px" }}>
                 {status === "PUBLISHED"
-                  ? "Publish opens registrations immediately and requires the 10% platform fee."
-                  : "Draft saves event privately for later review without immediate fee."}
+                  ? `Publish requires upfront payment of ₹${totalBudget.toLocaleString("en-IN")} (crew escrow + 10% platform fee).`
+                  : "Draft saves event privately for later review without immediate payment."}
               </div>
             </div>
 
             <div className="cost-notice">
               <span className="ms">verified_user</span>
               <div>
-                <strong>CrewHub Guarantee</strong>
-                <span>Instant replacement matching if any confirmed crew cancels.</span>
+                <strong>CrewHub Escrow & Admin Payouts</strong>
+                <span>CrewHub holds crew wages safely and pays volunteers directly after check-out.</span>
               </div>
             </div>
 
@@ -1149,7 +1152,7 @@ export default function CreateEventView() {
                 {submitting
                   ? "Processing..."
                   : status === "PUBLISHED"
-                  ? "Pay Fee & Publish Event"
+                  ? `Pay ₹${totalBudget.toLocaleString("en-IN")} & Publish Event`
                   : "Create Event (Draft)"}
               </button>
             </div>
@@ -1157,109 +1160,128 @@ export default function CreateEventView() {
         </div>
       </div>
 
-      {/* Platform Fee Payment Modal */}
-      {showPaymentModal && (
-        <div className="modal-backdrop" onClick={() => setShowPaymentModal(false)}>
-          <div className="modal-box" style={{ maxWidth: "520px" }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-              <h3 style={{ margin: 0, fontSize: "20px" }}>10% Platform Fee Payment</h3>
-              <span className="badge-pay badge-pay-pending">Payment Required</span>
-            </div>
-            <p style={{ color: "var(--muted)", fontSize: "14px", margin: "0 0 16px" }}>
-              To publish <b>{title}</b> and open applications to verified volunteers, pay the 10% platform fee to CrewHub Admin.
-            </p>
+      {/* Escrow + Platform Fee Payment Modal */}
+      {showPaymentModal && (() => {
+        const publishPayload = generateUpiPayload({
+          payeeUpi: ADMIN_UPI_ID,
+          payeeName: "CrewHub Technologies",
+          amount: totalBudget,
+          transactionNote: `Escrow+Fee ${title.slice(0, 18)}`,
+        });
+        const publishQrUrl = getUpiQrCodeUrl(publishPayload, 200);
+        const publishLinks = getUpiDeepLinks(publishPayload);
 
-            {/* Fee Breakdown Box */}
-            <div style={{ background: "#f7f7fc", border: "1px solid var(--line)", borderRadius: "14px", padding: "16px", marginBottom: "18px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "6px" }}>
-                <span>Total Required Crew:</span>
-                <b>{totalCrew} volunteers</b>
+        return (
+          <div className="modal-backdrop" onClick={() => setShowPaymentModal(false)}>
+            <div className="modal-box" style={{ maxWidth: "520px", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                <h3 style={{ margin: 0, fontSize: "20px" }}>Event Escrow & Fee Payment</h3>
+                <span className="badge-pay badge-pay-pending">Required to Publish</span>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "6px" }}>
-                <span>Total Volunteer Wages:</span>
-                <b>₹{totalWages.toLocaleString("en-IN")}</b>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "15px", fontWeight: 700, paddingTop: "8px", borderTop: "1px solid var(--line)", color: "#111" }}>
-                <span>10% CrewHub Platform Fee:</span>
-                <span style={{ fontSize: "18px", color: "var(--blue)" }}>₹{platformFee.toLocaleString("en-IN")}</span>
-              </div>
-            </div>
+              <p style={{ color: "var(--muted)", fontSize: "13.5px", margin: "0 0 14px", lineHeight: 1.45 }}>
+                Pay the crew wage escrow + 10% platform fee to CrewHub Admin upfront to publish <b>{title}</b>. CrewHub Admin handles all direct volunteer UPI payouts after check-out.
+              </p>
 
-            {/* Admin UPI Details Card */}
-            <div style={{ background: "#eef6fc", border: "1.5px dashed #b9d9ff", borderRadius: "14px", padding: "16px", marginBottom: "18px" }}>
-              <div style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "#1a73e8", marginBottom: "6px" }}>
-                CrewHub Admin UPI Payment Details
+              {/* Breakdown Box */}
+              <div style={{ background: "#f7f7fc", border: "1px solid var(--line)", borderRadius: "14px", padding: "14px 16px", marginBottom: "14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "6px" }}>
+                  <span>Primary Crew Payroll Escrow ({totalCrew} crew):</span>
+                  <b>₹{totalWages.toLocaleString("en-IN")}</b>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "6px" }}>
+                  <span>10% CrewHub Platform Fee:</span>
+                  <b>₹{platformFee.toLocaleString("en-IN")}</b>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "15px", fontWeight: 700, paddingTop: "8px", borderTop: "1px solid var(--line)", color: "#111" }}>
+                  <span>Total Payable to CrewHub:</span>
+                  <span style={{ fontSize: "18px", color: "var(--blue)" }}>₹{totalBudget.toLocaleString("en-IN")}</span>
+                </div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", padding: "8px 12px", borderRadius: "8px", border: "1px solid #d2e3fc" }}>
-                <code style={{ fontSize: "14px", fontWeight: 600, color: "#111" }}>{ADMIN_UPI_ID}</code>
+
+              {/* Dynamic QR Code */}
+              <div style={{ textAlign: "center", marginBottom: "14px" }}>
+                <div style={{ display: "inline-block", padding: "8px", background: "#fff", borderRadius: "14px", border: "1px solid #d2e3fc" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={publishQrUrl} alt="CrewHub Admin UPI QR" width={170} height={170} style={{ display: "block", borderRadius: "8px" }} />
+                </div>
+                <div style={{ fontSize: "11.5px", color: "var(--muted)", marginTop: "6px" }}>
+                  Scan with GPay, PhonePe, Paytm or BHIM · <a href={publishLinks.standard} style={{ color: "var(--blue)", fontWeight: 600 }}>Open in UPI App</a>
+                </div>
+              </div>
+
+              {/* Admin UPI Details Card */}
+              <div style={{ background: "#eef6fc", border: "1.5px dashed #b9d9ff", borderRadius: "14px", padding: "12px 14px", marginBottom: "14px" }}>
+                <div style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", color: "#1a73e8", marginBottom: "6px" }}>
+                  CrewHub Admin UPI ID
+                </div>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", padding: "8px 12px", borderRadius: "8px", border: "1px solid #d2e3fc" }}>
+                  <code style={{ fontSize: "14px", fontWeight: 600, color: "#111" }}>{ADMIN_UPI_ID}</code>
+                  <button
+                    type="button"
+                    className="btn sm ghost"
+                    style={{ padding: "4px 10px", fontSize: "12px" }}
+                    onClick={() => {
+                      navigator.clipboard?.writeText(ADMIN_UPI_ID);
+                      setCopiedUpi(true);
+                      setTimeout(() => setCopiedUpi(false), 2000);
+                    }}
+                  >
+                    <span className="ms" style={{ fontSize: "14px" }}>content_copy</span>
+                    {copiedUpi ? "Copied!" : "Copy UPI ID"}
+                  </button>
+                </div>
+              </div>
+
+              {paymentError && (
+                <div style={{ color: "var(--red)", fontSize: "13px", fontWeight: 600, marginBottom: "12px" }}>
+                  {paymentError}
+                </div>
+              )}
+
+              {/* UPI UTR Input */}
+              <div className="form-group" style={{ marginBottom: "16px" }}>
+                <label style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>UPI Transaction ID / 12-digit UTR Number *</span>
+                  <button
+                    type="button"
+                    style={{ background: "none", border: "none", color: "var(--blue)", fontSize: "12px", cursor: "pointer", textDecoration: "underline" }}
+                    onClick={() => setFeeUtrInput(`UTR-${Date.now().toString().slice(-8)}`)}
+                  >
+                    Autofill Demo UTR
+                  </button>
+                </label>
+                <input
+                  type="text"
+                  className="inp"
+                  placeholder="e.g. 432109876543 or UPI/20261204/..."
+                  value={feeUtrInput}
+                  onChange={(e) => setFeeUtrInput(e.target.value)}
+                  autoFocus
+                />
+              </div>
+
+              <div className="modal-actions">
                 <button
                   type="button"
                   className="btn sm ghost"
-                  style={{ padding: "4px 10px", fontSize: "12px" }}
-                  onClick={() => {
-                    navigator.clipboard?.writeText(ADMIN_UPI_ID);
-                    setCopiedUpi(true);
-                    setTimeout(() => setCopiedUpi(false), 2000);
-                  }}
+                  onClick={() => setShowPaymentModal(false)}
                 >
-                  <span className="ms" style={{ fontSize: "14px" }}>content_copy</span>
-                  {copiedUpi ? "Copied!" : "Copy UPI ID"}
+                  Cancel
                 </button>
-              </div>
-              <div style={{ fontSize: "12px", color: "#444", marginTop: "8px" }}>
-                Payee: <b>CrewHub Technologies (Admin)</b> · Scan with GPay, PhonePe, Paytm or BHIM
-              </div>
-            </div>
-
-            {paymentError && (
-              <div style={{ color: "var(--red)", fontSize: "13px", fontWeight: 600, marginBottom: "12px" }}>
-                {paymentError}
-              </div>
-            )}
-
-            {/* UPI UTR Input */}
-            <div className="form-group" style={{ marginBottom: "18px" }}>
-              <label style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>UPI Transaction ID / 12-digit UTR Number *</span>
                 <button
                   type="button"
-                  style={{ background: "none", border: "none", color: "var(--blue)", fontSize: "12px", cursor: "pointer", textDecoration: "underline" }}
-                  onClick={() => setFeeUtrInput(`UTR-${Date.now().toString().slice(-8)}`)}
+                  className="btn sm"
+                  disabled={submitting}
+                  onClick={handleConfirmPaymentAndPublish}
                 >
-                  Autofill Demo UTR
+                  <span className="ms">check_circle</span>
+                  {submitting ? "Processing..." : "Verify Payment & Publish Event"}
                 </button>
-              </label>
-              <input
-                type="text"
-                className="inp"
-                placeholder="e.g. 432109876543 or UPI/20261124/..."
-                value={feeUtrInput}
-                onChange={(e) => setFeeUtrInput(e.target.value)}
-                autoFocus
-              />
-            </div>
-
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn sm ghost"
-                onClick={() => setShowPaymentModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn sm"
-                disabled={submitting}
-                onClick={handleConfirmPaymentAndPublish}
-              >
-                <span className="ms">check_circle</span>
-                {submitting ? "Processing..." : "Verify Payment & Publish Event"}
-              </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

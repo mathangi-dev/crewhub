@@ -4,10 +4,16 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import PillNav, { type NavItem } from "@/components/worker/PillNav";
 import type { AdminDashboardData } from "@/lib/admin/types";
+import {
+  generateUpiPayload,
+  getUpiQrCodeUrl,
+  getUpiDeepLinks,
+  getPaymentDeadlineStatus,
+} from "@/lib/payments/upi";
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Overview", href: "/admin?tab=overview", icon: "dashboard", match: (p) => p.includes("overview") || p === "/admin" },
-  { label: "10% Platform Fees", href: "/admin?tab=finance", icon: "payments", match: (p) => p.includes("finance") || p.includes("fees") },
+  { label: "Escrow & Payouts", href: "/admin?tab=finance", icon: "payments", match: (p) => p.includes("finance") || p.includes("fees") },
   { label: "Live Attendance", href: "/admin?tab=attendance", icon: "how_to_reg", match: (p) => p.includes("attendance") },
   { label: "Events Moderation", href: "/admin?tab=events", icon: "event", match: (p) => p.includes("events") },
   { label: "User Governance", href: "/admin?tab=users", icon: "group", match: (p) => p.includes("users") },
@@ -35,6 +41,22 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
       : "OVERVIEW";
 
   const [userSubTab, setUserSubTab] = useState<"ORGANIZERS" | "VOLUNTEERS">("ORGANIZERS");
+  const [financeSubTab, setFinanceSubTab] = useState<"PAYOUTS" | "FEES">("PAYOUTS");
+  const [payoutStatusFilter, setPayoutStatusFilter] = useState<string>("ALL");
+  const [payoutModal, setPayoutModal] = useState<{
+    targetId: string;
+    workerName: string;
+    workerPhone: string;
+    workerUpi: string;
+    eventTitle: string;
+    jobName: string;
+    amount: number;
+    existingUtr: string;
+  } | null>(null);
+  const [payoutUtrInput, setPayoutUtrInput] = useState("");
+  const [payoutCopySuccess, setPayoutCopySuccess] = useState(false);
+  const [payoutSubmitting, setPayoutSubmitting] = useState(false);
+  const [payoutError, setPayoutError] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
 
   // Admin Change Password State
@@ -134,11 +156,11 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
     const defaultRef = `UTR-${Date.now().toString().slice(-8)}`;
     setDialogInput(defaultRef);
     setActiveDialog({
-      title: "Verify Platform Fee Payment",
-      body: `Confirm receipt of 10% platform fee of ₹${amount.toLocaleString("en-IN")} for "${eventTitle}". Enter bank UTR / transaction reference:`,
-      inputPlaceholder: "e.g. UTR-20261124-918231",
+      title: "Verify Event Escrow & Platform Fee Deposit",
+      body: `Confirm receipt of ₹${amount.toLocaleString("en-IN")} (crew wage escrow + 10% platform fee) for "${eventTitle}". Enter bank UTR / transaction reference:`,
+      inputPlaceholder: "e.g. UTR-20261204-918231",
       defaultValue: defaultRef,
-      confirmText: "Mark Fee Paid",
+      confirmText: "Mark Funded",
       onConfirm: async (val) => {
         const res = await fetch(`/api/admin/platform-fee/${feeId}`, {
           method: "POST",
@@ -146,10 +168,10 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
           body: JSON.stringify({ status: "PAID", receiptRef: val }),
         });
         if (res.ok) {
-          toast("Platform fee verified and marked as PAID");
+          toast("Event escrow & fee deposit verified as PAID");
           await refreshData();
         } else {
-          toast("Failed to update fee status");
+          toast("Failed to update deposit status");
         }
       },
     });
@@ -293,8 +315,8 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
   const handleResolveDispute = (paymentId: string, workerName: string, amount: number) => {
     setActiveDialog({
       title: "Resolve Wage Dispute",
-      body: `Confirm that organizer payment of ₹${amount} to ${workerName} has been verified and settled. Enter UTR reference or resolution notes:`,
-      inputPlaceholder: "e.g. Verified UPI receipt with bank ref #92019",
+      body: `Confirm that Admin UPI payout of ₹${amount} to ${workerName} has been verified and settled. Enter UTR reference or resolution notes:`,
+      inputPlaceholder: "e.g. Verified Admin UPI receipt with bank ref #92019",
       confirmText: "Confirm Settlement",
       onConfirm: async (val) => {
         const res = await fetch(`/api/admin/disputes/${paymentId}`, {
@@ -310,6 +332,38 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
         }
       },
     });
+  };
+
+  const handleSubmitAdminPayout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payoutModal) return;
+    if (!payoutUtrInput.trim()) {
+      setPayoutError("Please enter the 12-digit UPI UTR / Transaction Reference number.");
+      return;
+    }
+
+    setPayoutSubmitting(true);
+    setPayoutError(null);
+    try {
+      const res = await fetch(`/api/admin/payouts/${payoutModal.targetId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ upiReference: payoutUtrInput.trim() }),
+      });
+      const resData = await res.json();
+      if (!res.ok) {
+        setPayoutError(resData?.error?.message || "Failed to record volunteer payout.");
+        return;
+      }
+      toast(`Payout sent & recorded for ${payoutModal.workerName}!`);
+      setPayoutModal(null);
+      setPayoutUtrInput("");
+      await refreshData();
+    } catch {
+      setPayoutError("Network error while recording payout.");
+    } finally {
+      setPayoutSubmitting(false);
+    }
   };
 
   const handleResolveTicket = async (ticketId: string, nextStatus: string) => {
@@ -361,6 +415,22 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
         f.eventTitle.toLowerCase().includes(q) ||
         f.organizerName.toLowerCase().includes(q) ||
         f.organizerEmail.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const filteredWorkerPayouts = (data.workerPayouts || []).filter((p) => {
+    if (selectedEventId !== "ALL" && p.eventId !== selectedEventId) return false;
+    if (payoutStatusFilter !== "ALL" && p.paymentStatus !== payoutStatusFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        p.workerName.toLowerCase().includes(q) ||
+        p.eventTitle.toLowerCase().includes(q) ||
+        p.jobName.toLowerCase().includes(q) ||
+        (p.workerUpi || "").toLowerCase().includes(q) ||
+        p.workerPhone.toLowerCase().includes(q)
       );
     }
     return true;
@@ -507,24 +577,24 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
               {/* 4 Pastel Financial & Core Operational KPI Cards */}
               <div className="stats" style={{ marginBottom: "24px" }}>
                 <div className="stat s0" style={{ background: "var(--lav)" }}>
+                  <span className="ic"><span className="ms">account_balance</span></span>
+                  <div>
+                    <strong>₹{(data.stats.totalEscrowCollected || 0).toLocaleString("en-IN")}</strong>
+                    <small>Event Payroll Escrow Held</small>
+                  </div>
+                </div>
+                <div className="stat s1" style={{ background: "var(--mint)" }}>
                   <span className="ic"><span className="ms">payments</span></span>
                   <div>
                     <strong>₹{data.stats.totalRevenueCollected.toLocaleString("en-IN")}</strong>
-                    <small>10% Revenue Collected</small>
+                    <small>10% Platform Fee Collected</small>
                   </div>
                 </div>
-                <div className="stat s1" style={{ background: "var(--butter)" }}>
+                <div className="stat s2" style={{ background: "var(--butter)" }}>
                   <span className="ic"><span className="ms">pending_actions</span></span>
                   <div>
-                    <strong>₹{data.stats.pendingRevenue.toLocaleString("en-IN")}</strong>
-                    <small>Uncollected Platform Fees</small>
-                  </div>
-                </div>
-                <div className="stat s2" style={{ background: "var(--mint)" }}>
-                  <span className="ic"><span className="ms">event_available</span></span>
-                  <div>
-                    <strong>{data.stats.activeEvents}</strong>
-                    <small>Live Active Events</small>
+                    <strong>₹{(data.stats.totalVolunteerPayoutsPending || 0).toLocaleString("en-IN")}</strong>
+                    <small>Volunteer Payouts Pending ({data.stats.pendingPayoutsCount || 0})</small>
                   </div>
                 </div>
                 <div className="stat s3" style={{ background: "var(--sky)" }}>
@@ -538,22 +608,22 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
 
               {/* Operational Action Items Grid */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px", marginBottom: "28px" }}>
-                {/* Alert 1: Unpaid Fees */}
+                {/* Alert 1: Volunteer Payouts */}
                 <div className="panel" style={{ padding: "20px", borderLeft: "4px solid var(--butter)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span className="ms" style={{ color: "#b57c00" }}>receipt_long</span>
-                      <h4 style={{ margin: 0, fontSize: "16px" }}>Platform Fees Receivable</h4>
+                      <span className="ms" style={{ color: "#b57c00" }}>qr_code_2</span>
+                      <h4 style={{ margin: 0, fontSize: "16px" }}>Volunteer Payout Queue</h4>
                     </div>
                     <span className="badge-pay badge-pay-pending">
-                      ₹{data.stats.pendingRevenue.toLocaleString("en-IN")} Pending
+                      {data.stats.pendingPayoutsCount || 0} Pending
                     </span>
                   </div>
                   <p style={{ fontSize: "13px", color: "var(--muted)", margin: "10px 0 16px" }}>
-                    Organizers who have completed or published events with outstanding 10% service fee settlement.
+                    Organizers fund crew wages in escrow upfront. Disburse payouts directly to checked-out volunteers via UPI.
                   </p>
-                  <button className="btn sm" onClick={() => router.push("/admin?tab=finance")}>
-                    Manage & Collect Fees
+                  <button className="btn sm" onClick={() => { setFinanceSubTab("PAYOUTS"); router.push("/admin?tab=finance"); }}>
+                    Pay Volunteers ({data.stats.pendingPayoutsCount || 0})
                   </button>
                 </div>
 
@@ -665,158 +735,407 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
             </div>
           )}
 
-          {/* TAB 2: PLATFORM FEES & FINANCIALS */}
+          {/* TAB 2: ESCROW, PLATFORM FEES & VOLUNTEER PAYOUTS */}
           {tab === "FEES" && (
             <div>
               <div className="org-crew-header">
                 <div>
-                  <h2>CrewHub Platform Fees & Revenue Collection</h2>
+                  <h2>Escrow Funding & Volunteer Payouts</h2>
                   <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>
-                    Manage our 10% platform fees on total event staffing payrolls. Verify receipts, track collections, or grant waivers.
+                    Organizers fund crew payroll + 10% fee during publishing. Admin pays out all verified volunteers via UPI directly.
                   </p>
                 </div>
               </div>
 
-              {/* Capsule Filter Strip */}
-              <div className="capsule-filter-container" style={{ marginTop: "16px" }}>
-                <div className="capsule-filter-label">
-                  <span className="ms">filter_list</span> Fee Status:
-                </div>
-                <div className="capsule-pills-scroll">
-                  {["ALL", "PENDING", "PAID", "WAIVED"].map((st) => (
-                    <button
-                      key={st}
-                      className={`capsule-pill ${feeStatusFilter === st ? "active" : ""}`}
-                      onClick={() => setFeeStatusFilter(st)}
-                    >
-                      {st}
-                    </button>
-                  ))}
-                </div>
-                <div style={{ marginLeft: "auto" }}>
-                  <input
-                    type="search"
-                    className="inp sm"
-                    placeholder="Search by event or organizer..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    style={{ borderRadius: "999px", padding: "6px 14px", width: "240px" }}
-                  />
-                </div>
-              </div>
-
               {/* Financial Metrics Cards */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px", margin: "20px 0" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: "16px", margin: "20px 0" }}>
+                <div className="panel" style={{ padding: "18px", background: "var(--lav)" }}>
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Escrow Held (Organizer Deposits)</span>
+                  <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
+                    ₹{(data.stats.totalEscrowCollected || 0).toLocaleString("en-IN")}
+                  </div>
+                </div>
                 <div className="panel" style={{ padding: "18px", background: "var(--mint)" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Collected Revenue</span>
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>10% Platform Fee Collected</span>
                   <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
                     ₹{data.stats.totalRevenueCollected.toLocaleString("en-IN")}
                   </div>
                 </div>
                 <div className="panel" style={{ padding: "18px", background: "var(--butter)" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Pending Receivables</span>
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>Volunteer Payouts Pending</span>
                   <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
-                    ₹{data.stats.pendingRevenue.toLocaleString("en-IN")}
+                    ₹{(data.stats.totalVolunteerPayoutsPending || 0).toLocaleString("en-IN")}
                   </div>
                 </div>
                 <div className="panel" style={{ padding: "18px", background: "#fff" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)" }}>Gross Payroll GMV</span>
-                  <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
-                    ₹{data.stats.totalGMV.toLocaleString("en-IN")}
+                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "var(--muted)" }}>Paid Out to Volunteers</span>
+                  <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px", color: "var(--green)" }}>
+                    ₹{(data.stats.totalVolunteerPayoutsPaid || 0).toLocaleString("en-IN")}
                   </div>
                 </div>
               </div>
 
-              {/* Platform Fees Table */}
-              <div className="panel">
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Event & Category</th>
-                        <th>Organizer Contact</th>
-                        <th>Base Crew Wages</th>
-                        <th>Rate</th>
-                        <th>10% Fee Due</th>
-                        <th>Status</th>
-                        <th>Receipt / UTR Reference</th>
-                        <th>Admin Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredFees.map((f) => (
-                        <tr key={f.id}>
-                          <td>
-                            <b>{f.eventTitle}</b>
-                          </td>
-                          <td>
-                            <b>{f.organizerName}</b>
-                            <div style={{ fontSize: "12px", color: "var(--muted)" }}>
-                              {f.organizerPhone} · {f.organizerEmail}
-                            </div>
-                          </td>
-                          <td>₹{f.baseAmount.toLocaleString("en-IN")}</td>
-                          <td>10%</td>
-                          <td>
-                            <b style={{ fontSize: "15px" }}>₹{f.feeAmount.toLocaleString("en-IN")}</b>
-                          </td>
-                          <td>
-                            <span className={`badge-pay badge-pay-${f.status.toLowerCase()}`}>
-                              {f.status}
-                            </span>
-                          </td>
-                          <td>
-                            {f.receiptRef ? (
-                              <code style={{ fontSize: "12px", background: "#f0f0f8", padding: "3px 8px", borderRadius: "6px" }}>
-                                {f.receiptRef}
-                              </code>
-                            ) : (
-                              <span style={{ color: "var(--muted)" }}>Awaiting payment</span>
-                            )}
-                          </td>
-                          <td>
-                            <div className="action-btns-row">
-                              {f.status === "PENDING" && (
-                                <>
-                                  <button
-                                    className="btn sm"
-                                    style={{ padding: "4px 10px", fontSize: "12px" }}
-                                    onClick={() => handleVerifyFee(f.id, f.eventTitle, f.feeAmount)}
-                                  >
-                                    Verify Receipt
-                                  </button>
-                                  <button
-                                    className="btn sm ghost"
-                                    style={{ padding: "4px 8px", fontSize: "12px" }}
-                                    onClick={() => handleWaiveFee(f.id, f.eventTitle)}
-                                  >
-                                    Waive
-                                  </button>
-                                </>
-                              )}
-                              {f.status === "PAID" && (
-                                <span style={{ color: "var(--green)", fontSize: "12px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "2px" }}>
-                                  <span className="ms" style={{ fontSize: "14px" }}>done</span> Settled
-                                </span>
-                              )}
-                              {f.status === "WAIVED" && (
-                                <span style={{ color: "var(--muted)", fontSize: "12px" }}>Waived</span>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                      {filteredFees.length === 0 && (
-                        <tr>
-                          <td colSpan={8} style={{ textAlign: "center", padding: "40px", color: "var(--muted)" }}>
-                            No fee records match the selected filter.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+              {/* Sub-tab Switcher */}
+              <div className="capsule-filter-container" style={{ marginTop: "16px" }}>
+                <div className="capsule-filter-label">
+                  <span className="ms">category</span> Section:
+                </div>
+                <div className="capsule-pills-scroll">
+                  <button
+                    type="button"
+                    className={`capsule-pill ${financeSubTab === "PAYOUTS" ? "active" : ""}`}
+                    onClick={() => setFinanceSubTab("PAYOUTS")}
+                  >
+                    Volunteer Payouts ({(data.workerPayouts || []).length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`capsule-pill ${financeSubTab === "FEES" ? "active" : ""}`}
+                    onClick={() => setFinanceSubTab("FEES")}
+                  >
+                    Organizer Event Funding ({data.platformFees.length})
+                  </button>
                 </div>
               </div>
+
+              {financeSubTab === "PAYOUTS" ? (
+                <>
+                  {/* Event Selector */}
+                  <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
+                    <div className="capsule-filter-label">
+                      <span className="ms">event</span> Event:
+                    </div>
+                    <div className="capsule-pills-scroll">
+                      <button
+                        type="button"
+                        className={`capsule-pill ${selectedEventId === "ALL" ? "active" : ""}`}
+                        onClick={() => setSelectedEventId("ALL")}
+                      >
+                        All Events ({data.events.length})
+                      </button>
+                      {filteredEventPills.map((ev) => (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          className={`capsule-pill ${selectedEventId === ev.id ? "active" : ""}`}
+                          onClick={() => setSelectedEventId(ev.id)}
+                        >
+                          {ev.title}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="capsule-search-box">
+                      <span className="ms capsule-search-icon">search</span>
+                      <input
+                        type="search"
+                        className="capsule-search-input"
+                        placeholder="Search event..."
+                        value={eventSearch}
+                        onChange={(e) => setEventSearch(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Payout Status Filter */}
+                  <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
+                    <div className="capsule-filter-label">
+                      <span className="ms">filter_list</span> Payout Status:
+                    </div>
+                    <div className="capsule-pills-scroll">
+                      {["ALL", "PENDING", "RECORDED", "CONFIRMED", "DISPUTED"].map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          className={`capsule-pill ${payoutStatusFilter === st ? "active" : ""}`}
+                          onClick={() => setPayoutStatusFilter(st)}
+                        >
+                          {st === "RECORDED" ? "Sent (Awaiting Confirm)" : st}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ marginLeft: "auto" }}>
+                      <input
+                        type="search"
+                        className="inp sm"
+                        placeholder="Search volunteer, UPI, phone..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        style={{ borderRadius: "999px", padding: "6px 14px", width: "240px" }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Volunteer Payouts Table */}
+                  <div className="panel" style={{ marginTop: "16px" }}>
+                    <div className="scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Volunteer & Real UPI ID</th>
+                            <th>Event & Escrow Status</th>
+                            <th>Role & Wage</th>
+                            <th>Attendance</th>
+                            <th>Payout Status</th>
+                            <th>UTR Reference</th>
+                            <th>Admin Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredWorkerPayouts.map((p) => {
+                            const effectiveUpi = p.workerUpi || `${p.workerPhone.replace(/[^0-9]/g, "")}@upi`;
+                            const dl = getPaymentDeadlineStatus(p.deadlineAt, p.paymentStatus);
+
+                            return (
+                              <tr key={p.applicationId}>
+                                <td>
+                                  <b>{p.workerName}</b>
+                                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>
+                                    {p.workerPhone} · {p.workerEmail}
+                                  </div>
+                                  <div style={{ fontSize: "12px", color: "#4f46e5", fontWeight: 600, marginTop: "2px" }}>
+                                    UPI: {effectiveUpi}
+                                  </div>
+                                </td>
+                                <td>
+                                  <b>{p.eventTitle}</b>
+                                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>{p.organizerName}</div>
+                                  <div style={{ marginTop: "4px" }}>
+                                    <span className={`badge-pay badge-pay-${p.escrowStatus === "NONE" ? "pending" : p.escrowStatus.toLowerCase()}`}>
+                                      {p.escrowStatus === "PAID" ? "Escrow Funded ✓" : `Escrow: ${p.escrowStatus}`}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td>
+                                  <div>{p.jobName}</div>
+                                  <b style={{ fontSize: "15px", color: "#111" }}>₹{p.wage.toLocaleString("en-IN")}</b>
+                                </td>
+                                <td>
+                                  <span className={`badge-att badge-att-${p.attendanceStatus.toLowerCase()}`}>
+                                    {p.attendanceStatus.replace(/_/g, " ")}
+                                  </span>
+                                  {p.deadlineAt && p.paymentStatus === "PENDING" && (
+                                    <div style={{ fontSize: "11px", color: dl.color === "red" ? "#b91c1c" : "var(--muted)", marginTop: "3px", fontWeight: 600 }}>
+                                      {dl.formattedLabel}
+                                    </div>
+                                  )}
+                                </td>
+                                <td>
+                                  <span className={`badge-pay badge-pay-${p.paymentStatus.toLowerCase()}`}>
+                                    {p.paymentStatus === "RECORDED" ? "Sent (Waiting Confirm)" : p.paymentStatus}
+                                  </span>
+                                  {p.disputeNote && (
+                                    <div style={{ fontSize: "11px", color: "#b91c1c", marginTop: "3px" }}>{p.disputeNote}</div>
+                                  )}
+                                </td>
+                                <td>
+                                  {p.upiReference ? (
+                                    <code style={{ fontSize: "12px", background: "#f0f0f8", padding: "3px 8px", borderRadius: "6px" }}>
+                                      {p.upiReference}
+                                    </code>
+                                  ) : (
+                                    <span style={{ color: "var(--muted)" }}>–</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {p.paymentStatus === "PENDING" || p.paymentStatus === "DISPUTED" ? (
+                                    <button
+                                      type="button"
+                                      className="btn sm"
+                                      style={{
+                                        padding: "6px 12px",
+                                        fontSize: "12px",
+                                        background: "#111",
+                                        color: "#fff",
+                                        borderRadius: "999px",
+                                      }}
+                                      onClick={() => {
+                                        setPayoutModal({
+                                          targetId: p.paymentId || p.applicationId,
+                                          workerName: p.workerName,
+                                          workerPhone: p.workerPhone,
+                                          workerUpi: effectiveUpi,
+                                          eventTitle: p.eventTitle,
+                                          jobName: p.jobName,
+                                          amount: p.wage,
+                                          existingUtr: p.upiReference || "",
+                                        });
+                                        setPayoutUtrInput(p.upiReference || "");
+                                        setPayoutError(null);
+                                        setPayoutCopySuccess(false);
+                                      }}
+                                    >
+                                      <span className="ms" style={{ fontSize: "14px" }}>qr_code_2</span>
+                                      Pay Volunteer (UPI)
+                                    </button>
+                                  ) : p.paymentStatus === "RECORDED" ? (
+                                    <button
+                                      type="button"
+                                      className="btn sm ghost"
+                                      style={{ padding: "4px 10px", fontSize: "12px" }}
+                                      onClick={() => {
+                                        setPayoutModal({
+                                          targetId: p.paymentId || p.applicationId,
+                                          workerName: p.workerName,
+                                          workerPhone: p.workerPhone,
+                                          workerUpi: effectiveUpi,
+                                          eventTitle: p.eventTitle,
+                                          jobName: p.jobName,
+                                          amount: p.wage,
+                                          existingUtr: p.upiReference || "",
+                                        });
+                                        setPayoutUtrInput(p.upiReference || "");
+                                        setPayoutError(null);
+                                        setPayoutCopySuccess(false);
+                                      }}
+                                    >
+                                      Update UTR
+                                    </button>
+                                  ) : (
+                                    <span style={{ color: "var(--green)", fontSize: "12px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "2px" }}>
+                                      <span className="ms" style={{ fontSize: "15px" }}>check_circle</span> Settled
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {filteredWorkerPayouts.length === 0 && (
+                            <tr>
+                              <td colSpan={7} style={{ textAlign: "center", padding: "40px", color: "var(--muted)" }}>
+                                No volunteer payout records match the selected filter.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Capsule Filter Strip */}
+                  <div className="capsule-filter-container" style={{ marginTop: "12px" }}>
+                    <div className="capsule-filter-label">
+                      <span className="ms">filter_list</span> Funding Status:
+                    </div>
+                    <div className="capsule-pills-scroll">
+                      {["ALL", "PENDING", "PAID", "WAIVED"].map((st) => (
+                        <button
+                          key={st}
+                          className={`capsule-pill ${feeStatusFilter === st ? "active" : ""}`}
+                          onClick={() => setFeeStatusFilter(st)}
+                        >
+                          {st === "PAID" ? "ESCROW FUNDED" : st}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ marginLeft: "auto" }}>
+                      <input
+                        type="search"
+                        className="inp sm"
+                        placeholder="Search by event or organizer..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        style={{ borderRadius: "999px", padding: "6px 14px", width: "240px" }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Organizer Event Funding Table */}
+                  <div className="panel" style={{ marginTop: "16px" }}>
+                    <div className="scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Event & Category</th>
+                            <th>Organizer Contact</th>
+                            <th>Crew Payroll Escrow</th>
+                            <th>10% Platform Fee</th>
+                            <th>Total Paid by Organizer</th>
+                            <th>Status</th>
+                            <th>Receipt / UTR Reference</th>
+                            <th>Admin Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredFees.map((f) => {
+                            const totalDeposit = f.baseAmount + f.feeAmount;
+                            return (
+                              <tr key={f.id}>
+                                <td>
+                                  <b>{f.eventTitle}</b>
+                                </td>
+                                <td>
+                                  <b>{f.organizerName}</b>
+                                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>
+                                    {f.organizerPhone} · {f.organizerEmail}
+                                  </div>
+                                </td>
+                                <td>₹{f.baseAmount.toLocaleString("en-IN")}</td>
+                                <td>₹{f.feeAmount.toLocaleString("en-IN")}</td>
+                                <td>
+                                  <b style={{ fontSize: "15px" }}>₹{totalDeposit.toLocaleString("en-IN")}</b>
+                                </td>
+                                <td>
+                                  <span className={`badge-pay badge-pay-${f.status.toLowerCase()}`}>
+                                    {f.status === "PAID" ? "ESCROW FUNDED" : f.status}
+                                  </span>
+                                </td>
+                                <td>
+                                  {f.receiptRef ? (
+                                    <code style={{ fontSize: "12px", background: "#f0f0f8", padding: "3px 8px", borderRadius: "6px" }}>
+                                      {f.receiptRef}
+                                    </code>
+                                  ) : (
+                                    <span style={{ color: "var(--muted)" }}>Awaiting payment</span>
+                                  )}
+                                </td>
+                                <td>
+                                  <div className="action-btns-row">
+                                    {f.status === "PENDING" && (
+                                      <>
+                                        <button
+                                          className="btn sm"
+                                          style={{ padding: "4px 10px", fontSize: "12px" }}
+                                          onClick={() => handleVerifyFee(f.id, f.eventTitle, totalDeposit)}
+                                        >
+                                          Verify Deposit
+                                        </button>
+                                        <button
+                                          className="btn sm ghost"
+                                          style={{ padding: "4px 8px", fontSize: "12px" }}
+                                          onClick={() => handleWaiveFee(f.id, f.eventTitle)}
+                                        >
+                                          Waive
+                                        </button>
+                                      </>
+                                    )}
+                                    {f.status === "PAID" && (
+                                      <span style={{ color: "var(--green)", fontSize: "12px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "2px" }}>
+                                        <span className="ms" style={{ fontSize: "14px" }}>done</span> Funded
+                                      </span>
+                                    )}
+                                    {f.status === "WAIVED" && (
+                                      <span style={{ color: "var(--muted)", fontSize: "12px" }}>Waived</span>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {filteredFees.length === 0 && (
+                            <tr>
+                              <td colSpan={8} style={{ textAlign: "center", padding: "40px", color: "var(--muted)" }}>
+                                No funding records match the selected filter.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -1478,18 +1797,18 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                 </div>
               </div>
 
-              {/* Section 0: Overdue Worker Settlements */}
+              {/* Section 0: Overdue Admin Payout Queue */}
               <div className="panel" style={{ marginTop: "16px" }}>
                 <div className="ph" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
-                    <h2>Overdue Worker Settlements ({data.overduePayments?.length || 0})</h2>
+                    <h2>Overdue Admin Volunteer Payouts ({data.overduePayments?.length || 0})</h2>
                     <span style={{ fontSize: "13px", color: "var(--muted)" }}>
-                      Workers not paid within 24 hours of check-out (Organizer accounts auto-restricted)
+                      Checked-out volunteers awaiting Admin UPI disbursement past the 24-hour payout SLA
                     </span>
                   </div>
                   {data.overduePayments && data.overduePayments.length > 0 && (
                     <span style={{ background: "#fee2e2", color: "#b91c1c", fontSize: "12px", fontWeight: 700, padding: "3px 10px", borderRadius: "999px" }}>
-                      Requires Enforcement
+                      Action Required
                     </span>
                   )}
                 </div>
@@ -1498,65 +1817,76 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                     <thead>
                       <tr>
                         <th>Event</th>
-                        <th>Worker & UPI</th>
+                        <th>Volunteer & UPI</th>
                         <th>Organizer</th>
                         <th>Wage Due</th>
-                        <th>Hours Overdue</th>
-                        <th>Restriction Status</th>
+                        <th>SLA Status</th>
                         <th>UTR Ref</th>
                         <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {(data.overduePayments || []).map((o) => (
-                        <tr key={o.id}>
-                          <td><b>{o.eventTitle}</b></td>
-                          <td>
-                            <b>{o.workerName}</b>
-                            <div style={{ fontSize: "12px", color: "#4f46e5" }}>
-                              UPI: {o.workerUpi || o.workerPhone + "@upi"}
-                            </div>
-                          </td>
-                          <td>
-                            <b>{o.organizerName}</b>
-                            <div style={{ fontSize: "12px", color: "var(--muted)" }}>{o.organizerEmail}</div>
-                          </td>
-                          <td><b style={{ color: "#b91c1c" }}>₹{o.amount.toLocaleString("en-IN")}</b></td>
-                          <td>
-                            <span style={{ color: "#b91c1c", fontWeight: 700, fontSize: "12px", background: "#fee2e2", padding: "2px 8px", borderRadius: "999px" }}>
-                              {o.hoursOverdue}h overdue
-                            </span>
-                          </td>
-                          <td>
-                            <span style={{ fontSize: "11px", fontWeight: 600, color: "#b91c1c" }}>
-                              Posting Restricted
-                            </span>
-                          </td>
-                          <td>
-                            {o.upiReference ? (
-                              <code style={{ fontSize: "12px", background: "#f0f0f8", padding: "2px 6px", borderRadius: "4px" }}>
-                                {o.upiReference}
-                              </code>
-                            ) : (
-                              <span style={{ color: "var(--muted)" }}>–</span>
-                            )}
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="btn sm"
-                              style={{ padding: "4px 10px", fontSize: "12px", borderRadius: "999px", background: "#111", color: "#fff" }}
-                              onClick={() => handleResolveDispute(o.paymentId, o.workerName, o.amount)}
-                            >
-                              Mediate & Resolve
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {(data.overduePayments || []).map((o) => {
+                        const effectiveUpi = o.workerUpi || `${o.workerPhone.replace(/[^0-9]/g, "")}@upi`;
+                        return (
+                          <tr key={o.id}>
+                            <td><b>{o.eventTitle}</b></td>
+                            <td>
+                              <b>{o.workerName}</b>
+                              <div style={{ fontSize: "12px", color: "#4f46e5" }}>
+                                UPI: {effectiveUpi}
+                              </div>
+                            </td>
+                            <td>
+                              <b>{o.organizerName}</b>
+                              <div style={{ fontSize: "12px", color: "var(--muted)" }}>{o.organizerEmail}</div>
+                            </td>
+                            <td><b style={{ color: "#b91c1c" }}>₹{o.amount.toLocaleString("en-IN")}</b></td>
+                            <td>
+                              <span style={{ color: "#b91c1c", fontWeight: 700, fontSize: "12px", background: "#fee2e2", padding: "2px 8px", borderRadius: "999px" }}>
+                                {o.hoursOverdue}h overdue
+                              </span>
+                            </td>
+                            <td>
+                              {o.upiReference ? (
+                                <code style={{ fontSize: "12px", background: "#f0f0f8", padding: "2px 6px", borderRadius: "4px" }}>
+                                  {o.upiReference}
+                                </code>
+                              ) : (
+                                <span style={{ color: "var(--muted)" }}>–</span>
+                              )}
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn sm"
+                                style={{ padding: "4px 10px", fontSize: "12px", borderRadius: "999px", background: "#111", color: "#fff" }}
+                                onClick={() => {
+                                  setPayoutModal({
+                                    targetId: o.paymentId,
+                                    workerName: o.workerName,
+                                    workerPhone: o.workerPhone,
+                                    workerUpi: effectiveUpi,
+                                    eventTitle: o.eventTitle,
+                                    jobName: "Event Crew",
+                                    amount: o.amount,
+                                    existingUtr: o.upiReference || "",
+                                  });
+                                  setPayoutUtrInput(o.upiReference || "");
+                                  setPayoutError(null);
+                                  setPayoutCopySuccess(false);
+                                }}
+                              >
+                                Pay via UPI
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                       {(!data.overduePayments || data.overduePayments.length === 0) && (
                         <tr>
-                          <td colSpan={8} style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
-                            No overdue worker payments. All checked-out crew paid within the 24-hour deadline.
+                          <td colSpan={7} style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
+                            No overdue volunteer payouts. All checked-out crew paid within the 24-hour SLA.
                           </td>
                         </tr>
                       )}
@@ -1568,9 +1898,9 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
               {/* Section 1: Payment Disputes */}
               <div className="panel" style={{ marginTop: "16px" }}>
                 <div className="ph">
-                  <h2>Worker Payment Disputes & Mediation ({data.disputes.length})</h2>
+                  <h2>Volunteer Payout Disputes ({data.disputes.length})</h2>
                   <span style={{ fontSize: "13px", color: "var(--muted)" }}>
-                    Direct wage settlements between organizers and volunteers
+                    Verify Admin UPI payout UTRs and confirm volunteer receipt disputes
                   </span>
                 </div>
                 <div className="scroll">
@@ -1717,6 +2047,115 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
           )}
         </div>
       </main>
+
+      {/* Admin Volunteer UPI Payout Modal */}
+      {payoutModal && (() => {
+        const upiPayload = generateUpiPayload({
+          payeeUpi: payoutModal.workerUpi,
+          payeeName: payoutModal.workerName,
+          amount: payoutModal.amount,
+          transactionNote: `CrewHub Payout - ${payoutModal.jobName.slice(0, 18)}`,
+        });
+        const qrUrl = getUpiQrCodeUrl(upiPayload, 200);
+        const links = getUpiDeepLinks(upiPayload);
+
+        return (
+          <div className="modal-backdrop" onClick={() => setPayoutModal(null)}>
+            <div className="modal-box" style={{ maxWidth: "480px", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "19px" }}>Admin UPI Payout to Volunteer</h3>
+                  <span style={{ fontSize: "12px", color: "#05944f", fontWeight: 600 }}>
+                    Disbursed from Event Escrow · 100% to Volunteer
+                  </span>
+                </div>
+                <button type="button" onClick={() => setPayoutModal(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#999" }}>
+                  <span className="ms">close</span>
+                </button>
+              </div>
+
+              <div style={{ background: "#f8f9ff", border: "1px solid #e0e7ff", borderRadius: "14px", padding: "14px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+                <div>
+                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>Volunteer & Role</div>
+                  <div style={{ fontWeight: 700, fontSize: "15px" }}>{payoutModal.workerName}</div>
+                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>{payoutModal.jobName} · {payoutModal.eventTitle}</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: "12px", color: "var(--muted)" }}>Payout Amount</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800 }}>₹{payoutModal.amount.toLocaleString("en-IN")}</div>
+                </div>
+              </div>
+
+              <div style={{ textAlign: "center", margin: "12px 0" }}>
+                <div style={{ display: "inline-block", padding: "8px", background: "#fff", borderRadius: "14px", border: "1px solid #e2e8f0" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={qrUrl} alt="Volunteer UPI QR" width={185} height={185} style={{ display: "block", borderRadius: "8px" }} />
+                </div>
+                <div style={{ fontSize: "12px", color: "var(--muted)", marginTop: "6px" }}>
+                  Scan with GPay, PhonePe, Paytm or BHIM · <a href={links.standard} style={{ color: "var(--blue)", fontWeight: 600 }}>Open in UPI App</a>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f1f5f9", borderRadius: "12px", padding: "8px 14px", marginBottom: "14px" }}>
+                <div>
+                  <span style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>Volunteer UPI ID</span>
+                  <div style={{ fontSize: "13px", fontWeight: 600, fontFamily: "monospace" }}>{payoutModal.workerUpi}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn sm ghost"
+                  style={{ padding: "4px 10px", fontSize: "12px" }}
+                  onClick={() => {
+                    navigator.clipboard?.writeText(payoutModal.workerUpi);
+                    setPayoutCopySuccess(true);
+                    setTimeout(() => setPayoutCopySuccess(false), 2000);
+                  }}
+                >
+                  {payoutCopySuccess ? "Copied!" : "Copy"}
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitAdminPayout}>
+                <div style={{ marginBottom: "14px" }}>
+                  <label style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>
+                    <span>12-Digit UPI Transaction ID / UTR *</span>
+                    <button
+                      type="button"
+                      style={{ background: "none", border: "none", color: "var(--blue)", fontSize: "12px", cursor: "pointer", textDecoration: "underline" }}
+                      onClick={() => setPayoutUtrInput(`ADM-${Date.now().toString().slice(-8)}`)}
+                    >
+                      Autofill Demo UTR
+                    </button>
+                  </label>
+                  <input
+                    type="text"
+                    className="inp"
+                    placeholder="e.g. 402819283741"
+                    value={payoutUtrInput}
+                    onChange={(e) => setPayoutUtrInput(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+
+                {payoutError && (
+                  <div style={{ color: "var(--red)", fontSize: "12px", fontWeight: 600, marginBottom: "12px" }}>
+                    {payoutError}
+                  </div>
+                )}
+
+                <div className="modal-actions">
+                  <button type="button" className="btn sm ghost" onClick={() => setPayoutModal(null)} disabled={payoutSubmitting}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn sm" disabled={payoutSubmitting}>
+                    {payoutSubmitting ? "Recording..." : "Confirm Payout & Notify Volunteer"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Admin Action Modal Dialog */}
       {activeDialog && (

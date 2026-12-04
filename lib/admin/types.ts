@@ -1,7 +1,11 @@
 export interface AdminStats {
   totalGMV: number;
+  totalEscrowCollected: number;
   totalRevenueCollected: number;
   pendingRevenue: number;
+  totalVolunteerPayoutsPaid: number;
+  totalVolunteerPayoutsPending: number;
+  pendingPayoutsCount: number;
   totalEvents: number;
   activeEvents: number;
   totalWorkers: number;
@@ -148,10 +152,38 @@ export interface AdminSupportTicket {
   createdAt: string;
 }
 
+export interface AdminWorkerPayout {
+  id: string;
+  paymentId: string | null;
+  applicationId: string;
+  eventId: string;
+  eventTitle: string;
+  eventCity: string;
+  eventStatus: string;
+  organizerName: string;
+  escrowStatus: "PENDING" | "PAID" | "WAIVED" | "NONE";
+  workerId: string;
+  workerName: string;
+  workerEmail: string;
+  workerPhone: string;
+  workerUpi: string | null;
+  jobName: string;
+  wage: number;
+  attendanceStatus: "CHECKED_IN" | "CHECKED_OUT" | "LATE" | "ABSENT" | "NO_SHOW" | "NOT_CHECKED_IN";
+  checkOutAt: string | null;
+  paymentStatus: "PENDING" | "RECORDED" | "CONFIRMED" | "DISPUTED";
+  upiReference: string | null;
+  paidAt: string | null;
+  confirmedAt: string | null;
+  deadlineAt: string | null;
+  disputeNote: string | null;
+}
+
 export interface AdminDashboardData {
   stats: AdminStats;
   events: AdminEvent[];
   platformFees: AdminPlatformFee[];
+  workerPayouts: AdminWorkerPayout[];
   attendanceList: AdminAttendanceRecord[];
   organizers: AdminOrganizer[];
   volunteers: AdminVolunteer[];

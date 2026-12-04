@@ -220,8 +220,8 @@ async function main() {
         {
           userId: vol.id,
           type: "PAYMENT_RECORDED",
-          title: "Payment recorded",
-          body: "Music Concert: ₹450 recorded by the organizer. Confirm if you received it.",
+          title: "Payout sent by CrewHub Admin",
+          body: "Music Concert: ₹450 sent by CrewHub Admin. Confirm if you received it.",
           link: "/worker/payments",
         },
         {

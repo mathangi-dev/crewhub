@@ -5,6 +5,7 @@ import type {
   AdminStats,
   AdminEvent,
   AdminPlatformFee,
+  AdminWorkerPayout,
   AdminAttendanceRecord,
   AdminOrganizer,
   AdminVolunteer,
@@ -43,7 +44,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
             id: true,
             name: true,
             email: true,
-            workerProfile: { select: { phone: true, city: true, skills: true } },
+            workerProfile: { select: { phone: true, city: true, skills: true, upi: true } },
           },
         },
         event: {
@@ -53,8 +54,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
             category: true,
             venue: true,
             city: true,
+            status: true,
             startsAt: true,
-            organizer: { select: { id: true, name: true, email: true } },
+            platformFee: { select: { status: true } },
+            organizer: { select: { id: true, name: true, email: true, organizerProfile: { select: { orgName: true } } } },
           },
         },
         eventJob: { select: { id: true, name: true, wage: true, wageType: true } },
@@ -138,14 +141,16 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   // 1. Calculate Financials & GMV
   let totalGMV = 0;
+  let totalEscrowCollected = 0;
   let totalRevenueCollected = 0;
   let pendingRevenue = 0;
 
   for (const fee of platformFees) {
     if (fee.status === "PAID") {
+      totalEscrowCollected += Number(fee.baseAmount);
       totalRevenueCollected += Number(fee.feeAmount);
     } else if (fee.status === "PENDING") {
-      pendingRevenue += Number(fee.feeAmount);
+      pendingRevenue += Number(fee.baseAmount) + Number(fee.feeAmount);
     }
   }
 
@@ -223,6 +228,54 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         checkInAt: att?.checkInAt?.toISOString() || null,
         checkOutAt: att?.checkOutAt?.toISOString() || null,
         note: att?.note || null,
+      };
+    });
+
+  // 4b. Transform Volunteer Payout Queue (Admin -> Volunteer payouts)
+  let totalVolunteerPayoutsPaid = 0;
+  let totalVolunteerPayoutsPending = 0;
+  let pendingPayoutsCount = 0;
+
+  const workerPayouts: AdminWorkerPayout[] = applications
+    .filter((a) => a.status === "CONFIRMED")
+    .map((a) => {
+      const att = a.attendance;
+      const pay = a.payment;
+      const wage = pay ? Number(pay.amount) : Number(a.eventJob.wage);
+      const paymentStatus = (pay?.status || "PENDING") as "PENDING" | "RECORDED" | "CONFIRMED" | "DISPUTED";
+
+      if (paymentStatus === "RECORDED" || paymentStatus === "CONFIRMED") {
+        totalVolunteerPayoutsPaid += wage;
+      } else {
+        totalVolunteerPayoutsPending += wage;
+        pendingPayoutsCount++;
+      }
+
+      return {
+        id: pay?.id || a.id,
+        paymentId: pay?.id || null,
+        applicationId: a.id,
+        eventId: a.eventId,
+        eventTitle: a.event.title,
+        eventCity: a.event.city,
+        eventStatus: a.event.status,
+        organizerName: a.event.organizer.organizerProfile?.orgName || a.event.organizer.name,
+        escrowStatus: (a.event.platformFee?.status || "NONE") as "PENDING" | "PAID" | "WAIVED" | "NONE",
+        workerId: a.workerId,
+        workerName: a.worker.name,
+        workerEmail: a.worker.email,
+        workerPhone: a.worker.workerProfile?.phone || "–",
+        workerUpi: a.worker.workerProfile?.upi || null,
+        jobName: a.eventJob.name,
+        wage,
+        attendanceStatus: (att?.status || "NOT_CHECKED_IN") as any,
+        checkOutAt: att?.checkOutAt?.toISOString() || null,
+        paymentStatus,
+        upiReference: pay?.upiReference || null,
+        paidAt: pay?.paidAt?.toISOString() || null,
+        confirmedAt: pay?.confirmedAt?.toISOString() || null,
+        deadlineAt: pay?.deadlineAt?.toISOString() || null,
+        disputeNote: pay?.disputeNote || null,
       };
     });
 
@@ -353,8 +406,12 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   const stats: AdminStats = {
     totalGMV,
+    totalEscrowCollected,
     totalRevenueCollected,
     pendingRevenue,
+    totalVolunteerPayoutsPaid,
+    totalVolunteerPayoutsPending,
+    pendingPayoutsCount,
     totalEvents: events.length,
     activeEvents: events.filter((e) => e.status === "PUBLISHED").length,
     totalWorkers: volunteers.length,
@@ -372,6 +429,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     stats,
     events: adminEvents,
     platformFees: adminFees,
+    workerPayouts,
     attendanceList,
     organizers,
     volunteers,
@@ -467,6 +525,114 @@ export async function resolvePaymentDispute(
       confirmedAt: status === "CONFIRMED" ? new Date() : undefined,
     },
   });
+}
+
+export async function adminRecordWorkerPayout(
+  targetId: string,
+  upiReference: string,
+  adminUserId?: string
+) {
+  if (!upiReference?.trim()) {
+    throw new Error("UPI Reference or UTR transaction ID is required");
+  }
+
+  const cleanRef = upiReference.trim();
+
+  let payment = await prisma.workerPayment.findUnique({
+    where: { id: targetId },
+    include: {
+      application: {
+        include: { event: true, eventJob: true, worker: true },
+      },
+    },
+  });
+
+  if (!payment) {
+    const app = await prisma.application.findUnique({
+      where: { id: targetId },
+      include: { event: true, eventJob: true, worker: true, payment: true },
+    });
+
+    if (!app) {
+      throw new Error("Payment or application record not found");
+    }
+
+    if (app.payment) {
+      payment = await prisma.workerPayment.update({
+        where: { id: app.payment.id },
+        data: {
+          status: "RECORDED",
+          upiReference: cleanRef,
+          paidAt: new Date(),
+          disputeNote: null,
+        },
+        include: {
+          application: {
+            include: { event: true, eventJob: true, worker: true },
+          },
+        },
+      });
+    } else {
+      payment = await prisma.workerPayment.create({
+        data: {
+          applicationId: app.id,
+          amount: app.eventJob.wage,
+          status: "RECORDED",
+          upiReference: cleanRef,
+          paidAt: new Date(),
+        },
+        include: {
+          application: {
+            include: { event: true, eventJob: true, worker: true },
+          },
+        },
+      });
+    }
+  } else {
+    payment = await prisma.workerPayment.update({
+      where: { id: payment.id },
+      data: {
+        status: "RECORDED",
+        upiReference: cleanRef,
+        paidAt: new Date(),
+        disputeNote: null,
+      },
+      include: {
+        application: {
+          include: { event: true, eventJob: true, worker: true },
+        },
+      },
+    });
+  }
+
+  await prisma.notification.create({
+    data: {
+      userId: payment.application.workerId,
+      type: "PAYMENT",
+      title: "Payout sent by CrewHub Admin",
+      body: `CrewHub Admin transferred ₹${payment.amount} via UPI (${cleanRef}) for ${payment.application.event.title}. Please confirm receipt in Payments.`,
+      link: "/worker/payments",
+    },
+  });
+
+  if (adminUserId) {
+    await prisma.auditLog.create({
+      data: {
+        actorId: adminUserId,
+        action: "ADMIN_PAYOUT_RECORDED",
+        entity: "WorkerPayment",
+        entityId: payment.id,
+        meta: {
+          amount: Number(payment.amount),
+          upiReference: cleanRef,
+          workerId: payment.application.workerId,
+          eventId: payment.application.eventId,
+        },
+      },
+    });
+  }
+
+  return payment;
 }
 
 export async function updateSupportTicketStatus(

@@ -6,33 +6,25 @@ import { Badge, Empty } from "../ui";
 import { useWorker } from "../WorkerProvider";
 
 function parseDescription(desc: string) {
-  const parts = desc.split(/--- Coordinator & Contact Info ---/i);
+  const parts = desc.split(/--- (?:Coordinator & Contact Info|On-Site Check-In & Desk Info) ---/i);
   const mainDesc = parts[0]?.trim() || desc;
   const contactPart = parts[1]?.trim() || "";
 
   let coordinator: string | null = null;
-  let phone: string | null = null;
-  let email: string | null = null;
   let note: string | null = null;
 
   if (contactPart) {
     const lines = contactPart.split("\n");
     for (const l of lines) {
-      const matchCoord = l.match(/Coordinator:\s*(.+)/i);
+      const matchCoord = l.match(/(?:Coordinator|Venue Desk Lead):\s*(.+)/i);
       if (matchCoord) coordinator = matchCoord[1].trim();
-
-      const matchPhone = l.match(/Phone:\s*(.+)/i);
-      if (matchPhone) phone = matchPhone[1].trim();
-
-      const matchEmail = l.match(/Email:\s*(.+)/i);
-      if (matchEmail) email = matchEmail[1].trim();
 
       const matchNote = l.match(/On-site note:\s*(.+)/i);
       if (matchNote) note = matchNote[1].trim();
     }
   }
 
-  return { mainDesc, coordinator, phone, email, note };
+  return { mainDesc, coordinator, note };
 }
 
 export default function EventDetailView({ id }: { id: string }) {
@@ -50,7 +42,7 @@ export default function EventDetailView({ id }: { id: string }) {
   const maxWage = wages.length ? Math.max(...wages) : 0;
   const wageRange = minWage === maxWage ? money(minWage) : `${money(minWage)} – ${money(maxWage)}`;
   const totalSpots = e.jobs.reduce((acc, j) => acc + j.v, 0);
-  const { mainDesc, coordinator, phone, email, note } = parseDescription(e.desc);
+  const { mainDesc, coordinator, note } = parseDescription(e.desc);
 
   async function submit() {
     if (pick === null) { setError("Choose a role to apply for."); return; }
@@ -200,7 +192,7 @@ export default function EventDetailView({ id }: { id: string }) {
               </div>
 
               {/* Coordinator / On-Site Assistance Card */}
-              {(coordinator || phone || email || note) ? (
+              {(coordinator || note) ? (
                 <div style={{ background: "#eef4ff", border: "1px solid #c7d9fe", borderRadius: "14px", padding: "16px" }}>
                   <h3 style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 10px", color: "#1e40af", display: "flex", alignItems: "center", gap: "6px" }}>
                     <span className="ms" style={{ fontSize: "18px" }}>support_agent</span> On-Site Coordinator & Contact
@@ -208,22 +200,14 @@ export default function EventDetailView({ id }: { id: string }) {
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: "10px", fontSize: "13px" }}>
                     {coordinator && (
                       <div>
-                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Coordinator</span>
+                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Venue Desk Lead</span>
                         <b style={{ color: "#0f172a" }}>{coordinator}</b>
                       </div>
                     )}
-                    {phone && (
-                      <div>
-                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Phone</span>
-                        <a href={`tel:${phone}`} style={{ color: "var(--blue)", fontWeight: 600, textDecoration: "none" }}>{phone}</a>
-                      </div>
-                    )}
-                    {email && (
-                      <div>
-                        <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Email</span>
-                        <a href={`mailto:${email}`} style={{ color: "var(--blue)", fontWeight: 600, textDecoration: "none" }}>{email}</a>
-                      </div>
-                    )}
+                    <div>
+                      <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>Crew Support</span>
+                      <span style={{ color: "#1e40af", fontWeight: 600 }}>Managed by CrewHub Admin Desk</span>
+                    </div>
                     {note && (
                       <div style={{ gridColumn: "1 / -1" }}>
                         <span style={{ color: "#475569", display: "block", fontSize: "11px", fontWeight: 600 }}>On-Site Instructions</span>

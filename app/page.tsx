@@ -115,17 +115,17 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
             <h2>How CrewHub works</h2>
             <p className="sub">Three steps, in order.</p>
             <div className="grid3">
-              <div className="step"><span className="ms i">assignment</span><b>1. Organizers post an event</b><span>Add venue, date, job categories, vacancies and the wage for each role.</span></div>
+              <div className="step"><span className="ms i">assignment</span><b>1. Organizers fund &amp; post an event</b><span>Add venue, date, roles and deposit crew payroll + 10% fee into CrewHub escrow when publishing.</span></div>
               <div className="step"><span className="ms i">how_to_reg</span><b>2. Workers apply</b><span>Eligible applicants fill the vacancies in order. The rest join a waitlist.</span></div>
-              <div className="step"><span className="ms i">payments</span><b>3. Event day and payment</b><span>Attendance is tracked on site. The organizer pays each worker directly by UPI.</span></div>
+              <div className="step"><span className="ms i">payments</span><b>3. Event day and Admin payout</b><span>Attendance is tracked on site. CrewHub Admin pays every verified volunteer directly via UPI.</span></div>
             </div>
           </div>
         </section>
 
         <section>
           <div className="wrap two">
-            <div><h2>For workers</h2><ul><li>Find jobs near you by category, date and distance.</li><li>See your status: confirmed, waitlisted or offered.</li><li>Get wages from the organizer in full. CrewHub never deducts its fee from you.</li></ul><p><Link className="btn" href="/register?role=worker">Create volunteer account</Link></p></div>
-            <div><h2>For organizers</h2><ul><li>Set separate vacancies and wages for each role.</li><li>Replacements are offered to the waitlist automatically.</li><li>CrewHub charges a 10% platform fee on total wages, billed separately.</li></ul><p><Link className="btn ghost" href="/register?role=organizer">Create organizer account</Link></p></div>
+            <div><h2>For workers</h2><ul><li>Find jobs near you by category, date and distance.</li><li>See your status: confirmed, waitlisted or offered.</li><li>Get wages paid directly by CrewHub Admin from pre-funded escrow — zero deductions.</li></ul><p><Link className="btn" href="/register?role=worker">Create volunteer account</Link></p></div>
+            <div><h2>For organizers</h2><ul><li>Set separate vacancies and wages for each role.</li><li>Fund crew wages + 10% platform fee once on publish; Admin pays all volunteers.</li><li>Replacements are offered to the waitlist automatically.</li></ul><p><Link className="btn ghost" href="/register?role=organizer">Create organizer account</Link></p></div>
           </div>
         </section>
 
@@ -147,8 +147,8 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
             <div style={{ marginTop: 24, maxWidth: 900 }}>
               <details><summary>How are workers selected?</summary><p>Automatically, first come, first served among eligible applicants. Extra applicants join an ordered waitlist.</p></details>
               <details><summary>What happens if someone cancels?</summary><p>The next waitlisted worker gets an offer with a deadline. If they decline or do not reply, it moves to the next person.</p></details>
-              <details><summary>How do workers get paid?</summary><p>The organizer pays each worker directly through UPI. CrewHub records the payment and its transaction reference.</p></details>
-              <details><summary>Does CrewHub take a cut of wages?</summary><p>No. CrewHub charges organizers a separate 10% platform fee. Worker wages are never reduced.</p></details>
+              <details><summary>How do workers get paid?</summary><p>Organizers fund the full crew payroll + 10% platform fee into CrewHub escrow when publishing. After attendance check-out, CrewHub Admin pays each volunteer directly via UPI.</p></details>
+              <details><summary>Does CrewHub take a cut of wages?</summary><p>No. Organizers deposit crew wages plus a separate 10% platform fee upfront. Volunteer wages are paid 100% in full by CrewHub Admin.</p></details>
             </div>
           </div>
         </section>

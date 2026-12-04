@@ -20,7 +20,7 @@ export default function PaymentsView() {
         <div>
           <h1>Payments & Earnings</h1>
           <p className="sub">
-            Organizers pay you directly via UPI without any platform deductions. A 24-hour payment window starts when you check out from the event.
+            CrewHub Admin pays your full agreed wage directly via UPI once you check out — zero deductions. Event payroll is pre-funded in CrewHub Escrow by the organizer when publishing.
           </p>
         </div>
       </div>
@@ -144,7 +144,7 @@ export default function PaymentsView() {
                       )}
                       {p.st === "Pending" && (
                         <span className="sub" style={{ fontSize: "12px" }}>
-                          Awaiting organizer UPI
+                          Awaiting Admin UPI payout
                         </span>
                       )}
                       {p.st === "Confirmed" && (

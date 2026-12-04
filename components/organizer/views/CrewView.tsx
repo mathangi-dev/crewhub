@@ -341,15 +341,9 @@ export default function CrewView() {
                         <tr key={app.id}>
                           <td>
                             <div style={{ fontWeight: 600 }}>{app.workerName}</div>
-                            <div style={{ fontSize: "12px", color: "var(--muted)", display: "flex", alignItems: "center", gap: "10px", marginTop: "2px" }}>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
-                                <span className="ms" style={{ fontSize: "13px" }}>call</span>
-                                {app.workerPhone}
-                              </span>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
-                                <span className="ms" style={{ fontSize: "13px" }}>mail</span>
-                                {app.workerEmail}
-                              </span>
+                            <div style={{ fontSize: "12px", color: "var(--muted)", display: "flex", alignItems: "center", gap: "4px", marginTop: "2px" }}>
+                              <span className="ms" style={{ fontSize: "13px", color: "#05944f" }}>verified_user</span>
+                              Contact & payout managed via CrewHub
                             </div>
                           </td>
                           <td>

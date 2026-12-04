@@ -80,9 +80,9 @@ export default function OrganizerProvider({
       });
       const result = await res.json();
       if (!res.ok) {
-        throw new Error(result.error || "Failed to create event");
+        throw new Error(result.error?.message || result.error || "Failed to create event");
       }
-      toast(input.status === "PUBLISHED" ? "Event published successfully!" : "Event saved as draft!");
+      toast(input.status === "PUBLISHED" ? "Event funded and published successfully!" : "Event saved as draft!");
       await refresh();
       return result.event;
     } finally {
@@ -165,8 +165,8 @@ export default function OrganizerProvider({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ receiptRef }),
       });
-      if (!res.ok) throw new Error("Failed to pay platform fee");
-      toast("Platform fee settlement recorded!");
+      if (!res.ok) throw new Error("Failed to pay event funding & platform fee");
+      toast("Event funding & platform fee recorded!");
       await refresh();
     } catch (err: any) {
       toast(err.message || "Failed to settle fee");
