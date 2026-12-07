@@ -336,14 +336,24 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       const cancelledCount = u.applications.filter((a) => a.status === "CANCELLED").length;
       const attRate = confirmed.length > 0 ? Math.round((checkedIn / confirmed.length) * 100) : 100;
       const skills = Array.isArray(u.workerProfile?.skills) ? (u.workerProfile?.skills as string[]) : [];
+      const preferredCategories = Array.isArray(u.workerProfile?.preferredCategories)
+        ? (u.workerProfile?.preferredCategories as string[])
+        : [];
 
       return {
         id: u.id,
         name: u.name,
         email: u.email,
         phone: u.workerProfile?.phone || "–",
+        upi: u.workerProfile?.upi || "",
+        address: u.workerProfile?.address || "",
+        area: u.workerProfile?.area || "",
         city: u.workerProfile?.city || "–",
+        pincode: u.workerProfile?.pincode || "",
+        radiusKm: u.workerProfile?.radiusKm ?? 15,
+        experience: u.workerProfile?.experience || "",
         skills,
+        preferredCategories,
         totalApplications: u.applications.length,
         confirmedAssignments: confirmed.length,
         cancelledCount,

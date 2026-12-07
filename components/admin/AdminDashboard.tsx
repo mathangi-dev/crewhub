@@ -59,6 +59,19 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [payoutError, setPayoutError] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [selectedUserProfile, setSelectedUserProfile] = useState<{
+    kind: "ORGANIZER" | "VOLUNTEER";
+    id: string;
+  } | null>(null);
+
+  const inspectedOrganizer =
+    selectedUserProfile?.kind === "ORGANIZER"
+      ? data.organizers.find((o) => o.id === selectedUserProfile.id) ?? null
+      : null;
+  const inspectedVolunteer =
+    selectedUserProfile?.kind === "VOLUNTEER"
+      ? data.volunteers.find((v) => v.id === selectedUserProfile.id) ?? null
+      : null;
 
   // Admin Change Password State
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -1461,45 +1474,86 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                           <tr key={o.id}>
                             <td>
                               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                {o.logoUrl ? (
-                                  <img
-                                    src={o.logoUrl}
-                                    alt={o.orgName}
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedUserProfile({ kind: "ORGANIZER", id: o.id })}
+                                  title="Click to inspect full organizer profile"
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "10px",
+                                    background: "none",
+                                    border: "none",
+                                    padding: 0,
+                                    margin: 0,
+                                    cursor: "pointer",
+                                    textAlign: "left",
+                                    font: "inherit",
+                                    color: "inherit",
+                                  }}
+                                >
+                                  {o.logoUrl ? (
+                                    <img
+                                      src={o.logoUrl}
+                                      alt={o.orgName}
+                                      style={{
+                                        width: "38px",
+                                        height: "32px",
+                                        borderRadius: "8px",
+                                        objectFit: "cover",
+                                        border: "1px solid var(--line)",
+                                        flexShrink: 0,
+                                      }}
+                                    />
+                                  ) : (
+                                    <div
+                                      style={{
+                                        width: "38px",
+                                        height: "32px",
+                                        borderRadius: "8px",
+                                        background: "#111",
+                                        color: "#fff",
+                                        display: "grid",
+                                        placeItems: "center",
+                                        fontSize: "11px",
+                                        fontWeight: 700,
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      {o.orgName
+                                        .split(/\s+/)
+                                        .filter(Boolean)
+                                        .map((w) => w[0])
+                                        .join("")
+                                        .slice(0, 2)
+                                        .toUpperCase() || "OR"}
+                                    </div>
+                                  )}
+                                </button>
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedUserProfile({ kind: "ORGANIZER", id: o.id })}
+                                    title="View full organizer profile"
                                     style={{
-                                      width: "38px",
-                                      height: "32px",
-                                      borderRadius: "8px",
-                                      objectFit: "cover",
-                                      border: "1px solid var(--line)",
-                                      flexShrink: 0,
-                                    }}
-                                  />
-                                ) : (
-                                  <div
-                                    style={{
-                                      width: "38px",
-                                      height: "32px",
-                                      borderRadius: "8px",
-                                      background: "#111",
-                                      color: "#fff",
-                                      display: "grid",
-                                      placeItems: "center",
-                                      fontSize: "11px",
-                                      fontWeight: 700,
-                                      flexShrink: 0,
+                                      background: "none",
+                                      border: "none",
+                                      padding: 0,
+                                      margin: 0,
+                                      cursor: "pointer",
+                                      textAlign: "left",
+                                      font: "inherit",
+                                      color: "#111",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: "5px",
                                     }}
                                   >
-                                    {o.orgName
-                                      .split(/\s+/)
-                                      .filter(Boolean)
-                                      .map((w) => w[0])
-                                      .join("")
-                                      .slice(0, 2)
-                                      .toUpperCase() || "OR"}
-                                  </div>
-                                )}
-                                <div>
-                                  <b>{o.orgName}</b>
+                                    <b style={{ textDecoration: "underline", textDecorationColor: "#d4d4e4", textUnderlineOffset: "3px" }}>
+                                      {o.orgName}
+                                    </b>
+                                    <span className="ms" style={{ fontSize: "14px", color: "var(--muted)" }}>open_in_new</span>
+                                  </button>
                                   <div style={{ fontSize: "12px", color: "var(--muted)" }}>
                                     {o.phone} · {o.email}
                                   </div>
@@ -1664,7 +1718,53 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
                         {filteredVolunteers.map((v) => (
                           <tr key={v.id}>
                             <td>
-                              <b>{v.name}</b>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedUserProfile({ kind: "VOLUNTEER", id: v.id })}
+                                title="Click to inspect full volunteer profile"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "10px",
+                                  background: "none",
+                                  border: "none",
+                                  padding: 0,
+                                  margin: 0,
+                                  cursor: "pointer",
+                                  textAlign: "left",
+                                  font: "inherit",
+                                  color: "#111",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    width: "38px",
+                                    height: "32px",
+                                    borderRadius: "8px",
+                                    background: "#111",
+                                    color: "#fff",
+                                    display: "grid",
+                                    placeItems: "center",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {v.name
+                                    .split(/\s+/)
+                                    .filter(Boolean)
+                                    .map((w) => w[0])
+                                    .join("")
+                                    .slice(0, 2)
+                                    .toUpperCase() || "VO"}
+                                </div>
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                                  <b style={{ textDecoration: "underline", textDecorationColor: "#d4d4e4", textUnderlineOffset: "3px" }}>
+                                    {v.name}
+                                  </b>
+                                  <span className="ms" style={{ fontSize: "14px", color: "var(--muted)" }}>open_in_new</span>
+                                </span>
+                              </button>
                             </td>
                             <td>
                               <div>{v.phone}</div>
@@ -2139,6 +2239,392 @@ export default function AdminDashboard({ initialData }: { initialData: AdminDash
           </div>
         );
       })()}
+
+      {/* Organizer Profile Inspector Modal */}
+      {inspectedOrganizer && (
+        <div className="modal-backdrop" onClick={() => setSelectedUserProfile(null)}>
+          <div
+            className="modal-box"
+            style={{ maxWidth: "560px", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0 }}>
+                {inspectedOrganizer.logoUrl ? (
+                  <img
+                    src={inspectedOrganizer.logoUrl}
+                    alt={inspectedOrganizer.orgName}
+                    style={{
+                      width: "64px",
+                      height: "52px",
+                      borderRadius: "10px",
+                      objectFit: "cover",
+                      border: "1px solid var(--line)",
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: "64px",
+                      height: "52px",
+                      borderRadius: "10px",
+                      background: "#111",
+                      color: "#fff",
+                      display: "grid",
+                      placeItems: "center",
+                      fontSize: "18px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {inspectedOrganizer.orgName
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .map((w) => w[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase() || "OR"}
+                  </div>
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <h3 style={{ margin: 0, fontSize: "19px" }}>{inspectedOrganizer.orgName}</h3>
+                    {inspectedOrganizer.verified ? (
+                      <span className="badge-verified">
+                        <span className="ms" style={{ fontSize: "13px" }}>verified</span> Verified
+                      </span>
+                    ) : (
+                      <span className="badge-pay badge-pay-pending">Unverified</span>
+                    )}
+                    <span className={`badge-st ${inspectedOrganizer.status === "ACTIVE" ? "badge-published" : "badge-cancelled"}`}>
+                      {inspectedOrganizer.status}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "13px", color: "var(--muted)", marginTop: "4px" }}>
+                    Owner: <b>{inspectedOrganizer.name}</b> · Joined {new Date(inspectedOrganizer.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedUserProfile(null)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "#888" }}
+                aria-label="Close organizer profile"
+              >
+                <span className="ms">close</span>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
+                gap: "10px",
+                background: "#f8f9fc",
+                border: "1px solid var(--line)",
+                borderRadius: "14px",
+                padding: "14px 16px",
+                marginBottom: "14px",
+                fontSize: "13px",
+              }}
+            >
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>Email</div>
+                <div style={{ fontWeight: 600, wordBreak: "break-word" }}>{inspectedOrganizer.email}</div>
+              </div>
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>Private Mobile</div>
+                <div style={{ fontWeight: 600 }}>{inspectedOrganizer.phone || "–"}</div>
+              </div>
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>Organizer UPI ID</div>
+                <div style={{ fontWeight: 600, fontFamily: "monospace" }}>{inspectedOrganizer.upi || "Not added"}</div>
+              </div>
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>Events &amp; Payments</div>
+                <div style={{ fontWeight: 600 }}>
+                  {inspectedOrganizer.eventsCount} events · Paid ₹{inspectedOrganizer.totalFeesPaid.toLocaleString("en-IN")}
+                  {inspectedOrganizer.totalFeesOwed > 0 ? ` · Due ₹${inspectedOrganizer.totalFeesOwed.toLocaleString("en-IN")}` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "14px" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#111", marginBottom: "6px" }}>
+                Website &amp; Social Links
+              </div>
+              {inspectedOrganizer.website ||
+              inspectedOrganizer.instagram ||
+              inspectedOrganizer.facebook ||
+              inspectedOrganizer.linkedin ||
+              inspectedOrganizer.otherSocial ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  {inspectedOrganizer.website && (
+                    <a href={inspectedOrganizer.website} target="_blank" rel="noopener noreferrer" className="btn sm ghost" style={{ textDecoration: "none" }}>
+                      <span className="ms" style={{ fontSize: "15px" }}>language</span> Website
+                    </a>
+                  )}
+                  {inspectedOrganizer.instagram && (
+                    <a href={inspectedOrganizer.instagram} target="_blank" rel="noopener noreferrer" className="btn sm ghost" style={{ textDecoration: "none" }}>
+                      <span className="ms" style={{ fontSize: "15px" }}>photo_camera</span> Instagram
+                    </a>
+                  )}
+                  {inspectedOrganizer.facebook && (
+                    <a href={inspectedOrganizer.facebook} target="_blank" rel="noopener noreferrer" className="btn sm ghost" style={{ textDecoration: "none" }}>
+                      <span className="ms" style={{ fontSize: "15px" }}>thumb_up</span> Facebook
+                    </a>
+                  )}
+                  {inspectedOrganizer.linkedin && (
+                    <a href={inspectedOrganizer.linkedin} target="_blank" rel="noopener noreferrer" className="btn sm ghost" style={{ textDecoration: "none" }}>
+                      <span className="ms" style={{ fontSize: "15px" }}>work</span> LinkedIn
+                    </a>
+                  )}
+                  {inspectedOrganizer.otherSocial && (
+                    <a href={inspectedOrganizer.otherSocial} target="_blank" rel="noopener noreferrer" className="btn sm ghost" style={{ textDecoration: "none" }}>
+                      <span className="ms" style={{ fontSize: "15px" }}>link</span> Social Link
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div style={{ fontSize: "13px", color: "var(--muted)" }}>No website or social links added yet.</div>
+              )}
+            </div>
+
+            <div style={{ marginBottom: "16px" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#111", marginBottom: "6px" }}>
+                About Organization &amp; Events
+              </div>
+              <div
+                style={{
+                  background: "#f8f9fc",
+                  border: "1px solid var(--line)",
+                  borderRadius: "12px",
+                  padding: "12px 14px",
+                  fontSize: "13.5px",
+                  lineHeight: 1.55,
+                  color: inspectedOrganizer.description ? "#1e293b" : "var(--muted)",
+                  whiteSpace: "pre-line",
+                  maxHeight: "180px",
+                  overflowY: "auto",
+                }}
+              >
+                {inspectedOrganizer.description || "No organization description added yet."}
+              </div>
+            </div>
+
+            <div className="modal-actions" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className={`btn sm ${inspectedOrganizer.verified ? "ghost" : ""}`}
+                  onClick={() => handleToggleOrganizerVerification(inspectedOrganizer.id, inspectedOrganizer.verified)}
+                >
+                  {inspectedOrganizer.verified ? "Revoke Badge" : "Grant Verified"}
+                </button>
+                <button
+                  type="button"
+                  className="btn sm"
+                  style={{
+                    background: inspectedOrganizer.status === "ACTIVE" ? "#fff1f0" : "#e6f7ef",
+                    color: inspectedOrganizer.status === "ACTIVE" ? "#cf1322" : "#05944f",
+                    border: `1px solid ${inspectedOrganizer.status === "ACTIVE" ? "#ffa39e" : "#a3e0c0"}`,
+                  }}
+                  onClick={() =>
+                    handleToggleUserAccountStatus(
+                      inspectedOrganizer.id,
+                      inspectedOrganizer.orgName,
+                      inspectedOrganizer.status,
+                      inspectedOrganizer.overduePaymentsCount > 0 ? `${inspectedOrganizer.overduePaymentsCount} overdue worker payments` : undefined
+                    )
+                  }
+                >
+                  {inspectedOrganizer.status === "ACTIVE" ? "Suspend Account" : "Reactivate Account"}
+                </button>
+              </div>
+              <button type="button" className="btn sm ghost" onClick={() => setSelectedUserProfile(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Volunteer Profile Inspector Modal */}
+      {inspectedVolunteer && (
+        <div className="modal-backdrop" onClick={() => setSelectedUserProfile(null)}>
+          <div
+            className="modal-box"
+            style={{ maxWidth: "560px", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0 }}>
+                <div
+                  style={{
+                    width: "64px",
+                    height: "52px",
+                    borderRadius: "10px",
+                    background: "#111",
+                    color: "#fff",
+                    display: "grid",
+                    placeItems: "center",
+                    fontSize: "18px",
+                    fontWeight: 700,
+                    flexShrink: 0,
+                  }}
+                >
+                  {inspectedVolunteer.name
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .map((w) => w[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase() || "VO"}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <h3 style={{ margin: 0, fontSize: "19px" }}>{inspectedVolunteer.name}</h3>
+                    <span className={`badge-st ${inspectedVolunteer.status === "ACTIVE" ? "badge-published" : "badge-cancelled"}`}>
+                      {inspectedVolunteer.status}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "13px", color: "var(--muted)", marginTop: "4px" }}>
+                    {inspectedVolunteer.city} · Joined {new Date(inspectedVolunteer.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedUserProfile(null)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "#888" }}
+                aria-label="Close volunteer profile"
+              >
+                <span className="ms">close</span>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
+                gap: "10px",
+                background: "#f8f9fc",
+                border: "1px solid var(--line)",
+                borderRadius: "14px",
+                padding: "14px 16px",
+                marginBottom: "14px",
+                fontSize: "13px",
+              }}
+            >
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>Email</div>
+                <div style={{ fontWeight: 600, wordBreak: "break-word" }}>{inspectedVolunteer.email}</div>
+              </div>
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>Mobile Number</div>
+                <div style={{ fontWeight: 600 }}>{inspectedVolunteer.phone || "–"}</div>
+              </div>
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>UPI ID (For Payouts)</div>
+                <div style={{ fontWeight: 600, fontFamily: "monospace" }}>{inspectedVolunteer.upi || "Not set"}</div>
+              </div>
+              <div>
+                <div style={{ color: "var(--muted)", fontSize: "11px", fontWeight: 600 }}>Location &amp; Travel Radius</div>
+                <div style={{ fontWeight: 600 }}>
+                  {[inspectedVolunteer.address, inspectedVolunteer.area, inspectedVolunteer.city !== "–" ? inspectedVolunteer.city : "", inspectedVolunteer.pincode]
+                    .filter(Boolean)
+                    .join(", ") || "Not set"}{" "}
+                  · {inspectedVolunteer.radiusKm} km
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                gap: "8px",
+                marginBottom: "14px",
+              }}
+            >
+              <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "10px", padding: "10px", textAlign: "center" }}>
+                <div style={{ fontSize: "11px", color: "var(--muted)", fontWeight: 600 }}>Applied</div>
+                <div style={{ fontSize: "16px", fontWeight: 700, marginTop: "2px" }}>{inspectedVolunteer.totalApplications}</div>
+              </div>
+              <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "10px", padding: "10px", textAlign: "center" }}>
+                <div style={{ fontSize: "11px", color: "var(--muted)", fontWeight: 600 }}>Confirmed</div>
+                <div style={{ fontSize: "16px", fontWeight: 700, marginTop: "2px" }}>{inspectedVolunteer.confirmedAssignments}</div>
+              </div>
+              <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "10px", padding: "10px", textAlign: "center" }}>
+                <div style={{ fontSize: "11px", color: "var(--muted)", fontWeight: 600 }}>Attendance</div>
+                <div style={{ fontSize: "16px", fontWeight: 700, marginTop: "2px", color: inspectedVolunteer.attendanceRate >= 80 ? "var(--green)" : "var(--red)" }}>
+                  {inspectedVolunteer.attendanceRate}%
+                </div>
+              </div>
+              <div style={{ background: "#f8f9fc", border: "1px solid var(--line)", borderRadius: "10px", padding: "10px", textAlign: "center" }}>
+                <div style={{ fontSize: "11px", color: "var(--muted)", fontWeight: 600 }}>Cancels</div>
+                <div style={{ fontSize: "16px", fontWeight: 700, marginTop: "2px", color: inspectedVolunteer.cancelledCount >= 3 ? "var(--red)" : "#111" }}>
+                  {inspectedVolunteer.cancelledCount} / 5
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "14px" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#111", marginBottom: "6px" }}>Skills &amp; Preferred Roles</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                {inspectedVolunteer.skills.map((sk) => (
+                  <span key={sk} className="skill-mini-tag">{sk}</span>
+                ))}
+                {inspectedVolunteer.preferredCategories.map((cat) => (
+                  <span key={cat} className="skill-mini-tag" style={{ background: "#eef2fe", color: "#1d4ed8", borderColor: "#c7d9fe" }}>
+                    {cat}
+                  </span>
+                ))}
+                {inspectedVolunteer.skills.length === 0 && inspectedVolunteer.preferredCategories.length === 0 && (
+                  <span style={{ fontSize: "13px", color: "var(--muted)" }}>No skills or role preferences added yet.</span>
+                )}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "16px" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#111", marginBottom: "6px" }}>Volunteer Experience</div>
+              <div
+                style={{
+                  background: "#f8f9fc",
+                  border: "1px solid var(--line)",
+                  borderRadius: "12px",
+                  padding: "12px 14px",
+                  fontSize: "13.5px",
+                  lineHeight: 1.55,
+                  color: inspectedVolunteer.experience ? "#1e293b" : "var(--muted)",
+                  whiteSpace: "pre-line",
+                }}
+              >
+                {inspectedVolunteer.experience || "No experience note provided yet."}
+              </div>
+            </div>
+
+            <div className="modal-actions" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+              <button
+                type="button"
+                className="btn sm"
+                style={{
+                  background: inspectedVolunteer.status === "ACTIVE" ? "#fff1f0" : "#e6f7ef",
+                  color: inspectedVolunteer.status === "ACTIVE" ? "#cf1322" : "#05944f",
+                  border: `1px solid ${inspectedVolunteer.status === "ACTIVE" ? "#ffa39e" : "#a3e0c0"}`,
+                }}
+                onClick={() => handleToggleUserAccountStatus(inspectedVolunteer.id, inspectedVolunteer.name, inspectedVolunteer.status)}
+              >
+                {inspectedVolunteer.status === "ACTIVE" ? "Suspend Account" : "Reactivate Account"}
+              </button>
+              <button type="button" className="btn sm ghost" onClick={() => setSelectedUserProfile(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Admin Action Modal Dialog */}
       {activeDialog && (

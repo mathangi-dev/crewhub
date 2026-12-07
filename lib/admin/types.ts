@@ -103,8 +103,15 @@ export interface AdminVolunteer {
   name: string;
   email: string;
   phone: string;
+  upi: string;
+  address: string;
+  area: string;
   city: string;
+  pincode: string;
+  radiusKm: number;
+  experience: string;
   skills: string[];
+  preferredCategories: string[];
   totalApplications: number;
   confirmedAssignments: number;
   cancelledCount: number;
